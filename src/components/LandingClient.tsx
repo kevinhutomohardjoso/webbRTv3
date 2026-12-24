@@ -11,6 +11,7 @@ export function LandingClient({
   namaRt,
   alamat,
   jamLayanan,
+  kataSambutan,
   waAdminPhone,
   loggedInRole,
   pengumuman = [],
@@ -20,11 +21,12 @@ export function LandingClient({
   namaRt: string;
   alamat: string;
   jamLayanan: string;
+  kataSambutan: string;
   waAdminPhone: string;
   loggedInRole: Role | null;
   pengumuman?: { id: string; judul: string; isi: string; tanggal_terbit: string }[];
   jadwal?: { id: string; judul: string; jenis: string; tanggal_mulai: string; lokasi: string }[];
-  kontak?: { id: string; nama: string; kategori: string; nomor_whatsapp: string }[];
+  kontak?: { id: string; nama: string; kategori: string; nomor_telepon: string; nomor_whatsapp: string }[];
 }) {
   const [loginOpen, setLoginOpen] = useState(false);
 
@@ -60,21 +62,11 @@ export function LandingClient({
         }}
       >
         <div style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 600, fontSize: 20 }}>
-          <div className="ic" style={{ background: "#00DF81", color: "#032221" }}>
-            <Icon name="building-community" size={24} />
-          </div>
-          RukunWarga
+          <span style={{ color: "#00DF81", display: "inline-flex", alignItems: "center" }}>
+            <Icon name="building-community" size={26} />
+          </span>
+          RukunTetangga
         </div>
-
-        <nav
-          aria-label="Navigasi publik"
-          style={{ display: "flex", gap: 28, fontSize: 15, color: "#AACBC4", flexWrap: "wrap" }}
-        >
-          <a href="#">Beranda</a>
-          <a href="#pengumuman">Pengumuman</a>
-          <a href="#jadwal">Jadwal</a>
-          <a href="#kontak">Kontak Penting</a>
-        </nav>
 
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <ThemeToggleButton variant="hero" />
@@ -126,11 +118,10 @@ export function LandingClient({
               fontSize: "clamp(16px, 2.4vw, 18px)",
               lineHeight: 1.6,
               color: "#AACBC4",
-              maxWidth: 520,
+              maxWidth: 560,
             }}
           >
-            Satu aplikasi untuk iuran, kas, surat, aduan, dan informasi RT.
-            Warga memantau data rumahnya, pengurus bekerja lebih rapi.
+            {kataSambutan}
           </p>
           <div style={{ display: "flex", gap: 12, marginTop: 28, flexWrap: "wrap" }}>
             <a className="b o" href="#pengumuman">
@@ -216,35 +207,78 @@ export function LandingClient({
           id="kontak"
           className="card"
           style={{
-            flex: "1 1 260px",
+            flex: "1 1 280px",
             background: "#00DF81",
             border: 0,
             padding: 22,
             borderRadius: 16,
           }}
         >
-          <h3 style={{ fontSize: 22, color: "#032221" }}>Kontak Penting</h3>
-          <p style={{ margin: "12px 0 16px", color: "#032221", lineHeight: 1.5, fontSize: 14 }}>
-            Ketua RT, keamanan, dan layanan darurat tersedia di satu halaman.
-          </p>
-          {kontak.length > 0 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 18, fontSize: 13, color: "#032221" }}>
+          <h3 style={{ fontSize: 22, color: "#032221", marginBottom: 12 }}>Kontak Penting</h3>
+          {kontak.length > 0 ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {kontak.map((k) => (
-                <div key={k.id}>
-                  <b>{k.nama}</b> · {k.kategori}
+                <div
+                  key={k.id}
+                  style={{
+                    background: "rgba(3, 34, 33, 0.08)",
+                    borderRadius: 12,
+                    padding: "10px 12px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                    flexWrap: "wrap",
+                    color: "#032221",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 14 }}>{k.nama}</div>
+                    <div style={{ fontSize: 12, opacity: 0.8 }}>
+                      {k.kategori}{k.nomor_telepon ? ` · ${k.nomor_telepon}` : ""}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {k.nomor_telepon && (
+                      <a
+                        href={`tel:${k.nomor_telepon}`}
+                        className="b"
+                        style={{ minHeight: 32, padding: "0 12px", fontSize: 12, background: "#FFFFFF", color: "#032221" }}
+                      >
+                        Telp
+                      </a>
+                    )}
+                    {k.nomor_whatsapp && (
+                      <a
+                        href={`https://wa.me/${k.nomor_whatsapp}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="b"
+                        style={{ minHeight: 32, padding: "0 12px", fontSize: 12, background: "#032221", color: "#FFFFFF" }}
+                      >
+                        WhatsApp
+                      </a>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
+          ) : (
+            <div style={{ color: "#032221", fontSize: 14 }}>
+              <p style={{ marginBottom: 14, lineHeight: 1.5 }}>
+                Hubungi Admin RT melalui WhatsApp resmi untuk bantuan lingkungan atau lupa PIN.
+              </p>
+              <a
+                className="b"
+                href={`https://wa.me/${waAdminPhone}`}
+                target="_blank"
+                rel="noreferrer"
+                style={{ background: "#032221", color: "#FFFFFF" }}
+              >
+                WhatsApp Admin ({waAdminPhone})
+              </a>
+            </div>
           )}
-          <a
-            className="b"
-            href={`https://wa.me/${waAdminPhone}`}
-            target="_blank"
-            rel="noreferrer"
-            style={{ background: "#032221", color: "#FFFFFF" }}
-          >
-            Buka kontak
-          </a>
         </div>
       </section>
 
@@ -263,7 +297,7 @@ export function LandingClient({
           flexWrap: "wrap",
         }}
       >
-        <b style={{ color: "#FFFFFF" }}>RukunWarga · {namaRt}</b>
+        <b style={{ color: "#FFFFFF" }}>RukunTetangga · {namaRt}</b>
         <span>{alamat}</span>
         <span>Jam layanan: {jamLayanan}</span>
       </footer>

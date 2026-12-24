@@ -70,20 +70,10 @@ export default function SuperAdminLoginPage() {
               marginBottom: 18,
             }}
           >
-            <span
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: 8,
-                background: "#00DF81",
-                color: "#032221",
-                display: "grid",
-                placeItems: "center",
-              }}
-            >
-              <Icon name="building-community" size={18} />
+            <span style={{ color: "#00DF81", display: "inline-flex", alignItems: "center" }}>
+              <Icon name="building-community" size={24} />
             </span>
-            <span>RukunWarga</span>
+            <span>RukunTetangga</span>
           </div>
 
           <form onSubmit={handleSubmit}>

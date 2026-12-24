@@ -4,7 +4,25 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import type { GoogleHealthReport } from "@/lib/google";
-import type { BackupManifestRecord, LicenseStatus } from "@/lib/types";
+import { formatRoleLabel } from "@/lib/rbac";
+import type { BackupManifestRecord, LicenseStatus, Role } from "@/lib/types";
+
+export interface PengaturanProfile {
+  nama_rt: string;
+  alamat_lingkungan: string;
+  jam_layanan: string;
+  kata_sambutan: string;
+  wa_admin_lupa_pin: string;
+}
+
+export interface PengurusSummary {
+  id: string;
+  username: string;
+  nama: string;
+  role: Role;
+  is_active: boolean;
+  must_change_credential: boolean;
+}
 
 export interface HealthPayload {
   rtId: string;
@@ -17,9 +35,11 @@ export interface HealthPayload {
   expiredAt?: string;
   graceUntil?: string;
   initialBackups?: BackupManifestRecord[];
+  initialPengaturan?: PengaturanProfile;
+  initialPengurus?: PengurusSummary[];
 }
 
-type SuperTab = "lisensi" | "google" | "backup" | "reset";
+type SuperTab = "rt" | "lisensi" | "google" | "backup" | "reset";
 
 export function SuperAdminClient({
   initialHealth,
@@ -31,13 +51,39 @@ export function SuperAdminClient({
   const pathname = usePathname();
   const urlTab = searchParams.get("tab");
   const validTab = (v: string | null): SuperTab =>
-    v === "google" || v === "backup" || v === "reset" ? v : "lisensi";
+    v === "rt" || v === "google" || v === "backup" || v === "reset" ? v : "lisensi";
 
   const [tab, setTab] = useState<SuperTab>(() => validTab(urlTab));
   const [health, setHealth] = useState<HealthPayload>(initialHealth);
   const [backups, setBackups] = useState<BackupManifestRecord[]>(
     initialHealth.initialBackups || []
   );
+  const [pengurus, setPengurus] = useState<PengurusSummary[]>(
+    initialHealth.initialPengurus || []
+  );
+
+  // Form Profil RT
+  const [namaRt, setNamaRt] = useState(
+    initialHealth.initialPengaturan?.nama_rt || initialHealth.namaRt || initialHealth.rtId
+  );
+  const [alamatRt, setAlamatRt] = useState(
+    initialHealth.initialPengaturan?.alamat_lingkungan || ""
+  );
+  const [jamLayanan, setJamLayanan] = useState(
+    initialHealth.initialPengaturan?.jam_layanan || "Senin–Sabtu, 08.00–20.00 WIB"
+  );
+  const [kataSambutan, setKataSambutan] = useState(
+    initialHealth.initialPengaturan?.kata_sambutan || ""
+  );
+  const [waAdmin, setWaAdmin] = useState(
+    initialHealth.initialPengaturan?.wa_admin_lupa_pin || ""
+  );
+
+  // Form Tambah Pengurus
+  const [pNama, setPNama] = useState("");
+  const [pUser, setPUser] = useState("");
+  const [pRole, setPRole] = useState<"ketua_rt" | "bendahara" | "sekretaris" | "pengurus">("ketua_rt");
+  const [pPass, setPPass] = useState("");
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -113,6 +159,13 @@ export function SuperAdminClient({
         const d = await reload.json();
         const nextBackups: BackupManifestRecord[] = d.backups || [];
         setBackups(nextBackups);
+        if (d.pengurus) setPengurus(d.pengurus);
+        if (d.pengaturan) {
+          setHealth((prev) => ({
+            ...prev,
+            namaRt: d.pengaturan.nama_rt || prev.namaRt,
+          }));
+        }
         if (d.license) {
           setHealth((prev) => ({
             ...prev,
@@ -156,6 +209,7 @@ export function SuperAdminClient({
           </Link>
           {(
             [
+              ["rt", "Profil RT & Pengurus"],
               ["lisensi", "Lisensi"],
               ["google", "Koneksi Google"],
               ["backup", `Backup & Restore (${backups.length})`],
@@ -232,6 +286,229 @@ export function SuperAdminClient({
           </div>
         </div>
       </div>
+
+      {/* TAB: PROFIL RT & PENGURUS */}
+      {tab === "rt" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <form
+            className="rw-card"
+            style={{ display: "flex", flexDirection: "column", gap: 12 }}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await callPlatform(
+                {
+                  action: "update_rt_profile",
+                  nama_rt: namaRt,
+                  alamat_lingkungan: alamatRt,
+                  jam_layanan: jamLayanan,
+                  kata_sambutan: kataSambutan,
+                  wa_admin_lupa_pin: waAdmin,
+                },
+                "Profil & pengaturan RT berhasil disimpan."
+              );
+            }}
+          >
+            <h2 style={{ fontSize: 18, fontWeight: 600 }}>
+              Pengaturan Identitas &amp; Sambutan RT
+            </h2>
+            <p className="mu" style={{ fontSize: 13 }}>
+              Mengatur nama RT, kata sambutan, alamat, dan jam layanan yang tampil di halaman depan serta footer.
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+              <label style={{ fontSize: 12 }}>
+                Nama RT
+                <input
+                  required
+                  value={namaRt}
+                  onChange={(e) => setNamaRt(e.target.value)}
+                  placeholder="Contoh: RT 05 · Perumahan Graha Asri"
+                  style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                />
+              </label>
+              <label style={{ fontSize: 12 }}>
+                Alamat / Wilayah (Footer)
+                <input
+                  value={alamatRt}
+                  onChange={(e) => setAlamatRt(e.target.value)}
+                  placeholder="Contoh: Jl. Graha Asri Raya, Kel. Sukamaju"
+                  style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                />
+              </label>
+              <label style={{ fontSize: 12 }}>
+                Jam Layanan (Footer)
+                <input
+                  value={jamLayanan}
+                  onChange={(e) => setJamLayanan(e.target.value)}
+                  placeholder="Senin–Sabtu, 08.00–20.00 WIB"
+                  style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                />
+              </label>
+              <label style={{ fontSize: 12 }}>
+                WhatsApp Admin (Lupa PIN)
+                <input
+                  value={waAdmin}
+                  onChange={(e) => setWaAdmin(e.target.value)}
+                  placeholder="6281234567890"
+                  style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                />
+              </label>
+            </div>
+            <label style={{ fontSize: 12 }}>
+              Kata Sambutan (Halaman Depan)
+              <textarea
+                rows={2}
+                value={kataSambutan}
+                onChange={(e) => setKataSambutan(e.target.value)}
+                placeholder="Selamat datang di portal digital lingkungan kita..."
+                style={{ display: "block", width: "100%", marginTop: 4, padding: 10, borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+              />
+            </label>
+            <div>
+              <button type="submit" disabled={busy} className="rw-btn rw-btn-primary">
+                Simpan Profil RT
+              </button>
+            </div>
+          </form>
+
+          <form
+            className="rw-card"
+            style={{ display: "flex", flexDirection: "column", gap: 12 }}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const ok = await callPlatform(
+                {
+                  action: "create_pengurus",
+                  nama: pNama,
+                  username: pUser,
+                  role: pRole,
+                  password: pPass,
+                },
+                `Akun pengurus ${pNama} berhasil dibuat.`
+              );
+              if (ok) {
+                setPNama("");
+                setPUser("");
+                setPPass("");
+              }
+            }}
+          >
+            <h2 style={{ fontSize: 18, fontWeight: 600 }}>
+              Tambah Akun Pengurus / Ketua RT
+            </h2>
+            <p className="mu" style={{ fontSize: 13 }}>
+              Saat sistem baru pertama kali live, hanya ada akun Super Admin. Buat akun Ketua RT / Pengurus di sini agar pengurus bisa login di <code>/login</code>.
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+              <label style={{ fontSize: 12 }}>
+                Nama Lengkap
+                <input
+                  required
+                  value={pNama}
+                  onChange={(e) => setPNama(e.target.value)}
+                  placeholder="Contoh: Budi Santoso"
+                  style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                />
+              </label>
+              <label style={{ fontSize: 12 }}>
+                Username Login
+                <input
+                  required
+                  value={pUser}
+                  onChange={(e) => setPUser(e.target.value)}
+                  placeholder="Contoh: ketuart05"
+                  style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                />
+              </label>
+              <label style={{ fontSize: 12 }}>
+                Jabatan
+                <select
+                  value={pRole}
+                  onChange={(e) => setPRole(e.target.value as typeof pRole)}
+                  style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 10px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                >
+                  <option value="ketua_rt">Ketua RT</option>
+                  <option value="bendahara">Bendahara</option>
+                  <option value="sekretaris">Sekretaris</option>
+                  <option value="pengurus">Pengurus RT</option>
+                </select>
+              </label>
+              <label style={{ fontSize: 12 }}>
+                PIN / Sandi Sementara
+                <input
+                  required
+                  value={pPass}
+                  onChange={(e) => setPPass(e.target.value)}
+                  placeholder="Contoh: 2801ac*"
+                  style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                />
+              </label>
+            </div>
+            <div>
+              <button type="submit" disabled={busy} className="rw-btn rw-btn-primary">
+                Tambah Akun Pengurus
+              </button>
+            </div>
+          </form>
+
+          <section className="rw-card">
+            <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 10 }}>
+              Daftar Akun Pengurus ({pengurus.length})
+            </h2>
+            {pengurus.length === 0 ? (
+              <p className="mu" style={{ fontSize: 13 }}>
+                Belum ada akun pengurus. Gunakan form di atas untuk menambahkan Ketua RT atau Pengurus pertama.
+              </p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                {pengurus.map((u) => (
+                  <div
+                    key={u.id}
+                    style={{
+                      padding: "10px 0",
+                      borderTop: "1px solid var(--bd2)",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: 10,
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: 13 }}>
+                        {u.nama}{" "}
+                        <span className="rw-pill rw-pill-ok" style={{ marginLeft: 6 }}>
+                          {formatRoleLabel(u.role)}
+                        </span>
+                        <span className={`rw-pill ${u.is_active ? "rw-pill-ok" : "rw-pill-er"}`} style={{ marginLeft: 6 }}>
+                          {u.is_active ? "Aktif" : "Nonaktif"}
+                        </span>
+                      </div>
+                      <div className="mu" style={{ fontSize: 12 }}>
+                        Username: <code>{u.username}</code>
+                        {u.must_change_credential ? " · Wajib ganti sandi saat login pertama" : ""}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="rw-btn rw-btn-outline"
+                      style={{ minHeight: 30, padding: "0 12px", fontSize: 12 }}
+                      onClick={() =>
+                        callPlatform(
+                          { action: "toggle_user_active", user_id: u.id },
+                          `Status akun ${u.username} diperbarui.`
+                        )
+                      }
+                    >
+                      {u.is_active ? "Nonaktifkan" : "Aktifkan"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       {/* TAB: LISENSI */}
       {tab === "lisensi" && (

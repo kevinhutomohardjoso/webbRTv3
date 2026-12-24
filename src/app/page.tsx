@@ -1,10 +1,12 @@
 import { getCurrentSession } from "@/lib/auth";
+import { getAppConfig } from "@/lib/config";
 import { getDataStore } from "@/lib/store";
 import { LandingClient } from "@/components/LandingClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  const cfg = getAppConfig();
   const store = getDataStore();
   const [pengaturan, session, pengumumanAll, jadwalAll, kontakAll] =
     await Promise.all([
@@ -39,19 +41,24 @@ export default async function HomePage() {
 
   const publicKontak = kontakAll
     .filter((k) => k.is_active)
-    .slice(0, 4)
+    .slice(0, 6)
     .map((k) => ({
       id: k.id,
       nama: k.nama,
       kategori: k.kategori,
+      nomor_telepon: k.nomor_telepon,
       nomor_whatsapp: k.nomor_whatsapp,
     }));
 
   return (
     <LandingClient
-      namaRt={pengaturan.nama_rt || "RT 05 · Perumahan Graha Asri"}
+      namaRt={pengaturan.nama_rt || cfg.rtId}
       alamat={pengaturan.alamat_lingkungan || "Lingkungan RT"}
       jamLayanan={pengaturan.jam_layanan || "Senin–Sabtu, 08.00–20.00 WIB"}
+      kataSambutan={
+        pengaturan.kata_sambutan ||
+        "Selamat datang di portal digital lingkungan kita. Mari bersama mewujudkan lingkungan yang aman, rukun, dan transparan."
+      }
       waAdminPhone={pengaturan.wa_admin_lupa_pin || "6281234567890"}
       loggedInRole={session?.role || null}
       pengumuman={publicPengumuman}

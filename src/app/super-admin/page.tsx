@@ -11,7 +11,7 @@ import { buildAgendaByDay, buildMonthlyKasSeries } from "@/lib/dashboard";
 import { checkGoogleHealth } from "@/lib/google";
 import { computeKasSummary, formatRupiah } from "@/lib/keuangan";
 import { getSuperAdminNavItems } from "@/lib/nav";
-import { canAccessPlatformPanel } from "@/lib/rbac";
+import { canAccessPlatformPanel, isPengurusRole } from "@/lib/rbac";
 import { getDataStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export default async function SuperAdminPage({
   const activeTab = resolvedParams.tab || "";
   const isOverview =
     !activeTab ||
-    !["lisensi", "google", "backup", "reset"].includes(activeTab);
+    !["rt", "lisensi", "google", "backup", "reset"].includes(activeTab);
 
   const cfg = getAppConfig();
   const store = getDataStore();
@@ -59,6 +59,23 @@ export default async function SuperAdminPage({
     expiredAt: pengaturan.expired_at || "",
     graceUntil: pengaturan.grace_until || "",
     initialBackups,
+    initialPengaturan: {
+      nama_rt: pengaturan.nama_rt || "",
+      alamat_lingkungan: pengaturan.alamat_lingkungan || "",
+      jam_layanan: pengaturan.jam_layanan || "",
+      kata_sambutan: pengaturan.kata_sambutan || "",
+      wa_admin_lupa_pin: pengaturan.wa_admin_lupa_pin || "",
+    },
+    initialPengurus: users
+      .filter((u) => isPengurusRole(u.role))
+      .map((u) => ({
+        id: u.id,
+        username: u.username,
+        nama: u.nama,
+        role: u.role,
+        is_active: u.is_active,
+        must_change_credential: u.must_change_credential,
+      })),
   };
 
   const summary = computeKasSummary(

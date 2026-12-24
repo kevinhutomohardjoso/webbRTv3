@@ -34,6 +34,7 @@ export function getAdminNavItems(isSuperAdmin: boolean): NavItem[] {
     { href: "/admin/info?tab=pengumuman", label: "Pengumuman", icon: "speakerphone" },
     { href: "/admin/info?tab=jadwal", label: "Jadwal dan Ronda", icon: "calendar-event" },
     { href: "/admin/info?tab=kontak", label: "Kontak Penting", icon: "phone" },
+    { href: "/admin/info?tab=profil", label: "Profil & Footer RT", icon: "settings" },
     { href: "/admin/aset?tab=tata", label: "Tata Tertib", icon: "list-check" },
     { href: "/admin/aset?tab=notu", label: "Notulensi", icon: "notes" },
     { href: "/admin/keuangan?tab=laporan", label: "Laporan dan Ekspor", icon: "chart-bar" },
@@ -51,6 +52,7 @@ export function getSuperAdminNavItems(): NavItem[] {
   return [
     { isGroup: true, href: "#", label: "Sistem (1 RT)" },
     { href: "/super-admin", label: "Ringkasan Sistem", icon: "layout-dashboard" },
+    { href: "/super-admin?tab=rt", label: "Profil RT & Pengurus", icon: "user-cog" },
     { href: "/super-admin?tab=lisensi", label: "Lisensi", icon: "license" },
     { href: "/super-admin?tab=google", label: "Koneksi Google", icon: "cloud-check" },
     { href: "/super-admin?tab=backup", label: "Backup dan Restore", icon: "database-export" },

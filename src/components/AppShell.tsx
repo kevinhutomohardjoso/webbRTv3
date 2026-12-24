@@ -121,10 +121,10 @@ function AppShellInner({
             padding: "0 6px 10px",
           }}
         >
-          <div className="kic" style={{ background: "#03624C", color: "#00DF81" }} title="RukunWarga">
-            <Icon name="building-community" size={18} />
+          <div style={{ color: "#00DF81", display: "inline-flex", alignItems: "center", flexShrink: 0 }} title="RukunTetangga">
+            <Icon name="building-community" size={22} />
           </div>
-          <span className="brand-tx">RukunWarga</span>
+          <span className="brand-tx">RukunTetangga</span>
           <button
             type="button"
             className="side-tog"

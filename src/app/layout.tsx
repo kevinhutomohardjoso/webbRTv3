@@ -10,7 +10,7 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "RukunWarga — Sistem Manajemen Lingkungan RT",
+  title: "RukunTetangga — Sistem Manajemen Lingkungan RT",
   description:
     "Portal Warga dan Dashboard Pengelola RT terpadu dengan Google Sheets dan Google Drive.",
 };

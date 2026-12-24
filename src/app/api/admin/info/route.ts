@@ -18,13 +18,25 @@ export async function GET() {
   }
 
   const store = getDataStore();
-  const [pengumuman, jadwal, kontak] = await Promise.all([
+  const [pengaturan, pengumuman, jadwal, kontak] = await Promise.all([
+    store.getPengaturan(),
     store.listPengumuman(),
     store.listJadwal(),
     store.listKontak(),
   ]);
 
-  return NextResponse.json({ pengumuman, jadwal, kontak });
+  return NextResponse.json({
+    pengumuman,
+    jadwal,
+    kontak,
+    profil: {
+      nama_rt: pengaturan.nama_rt || "",
+      alamat_lingkungan: pengaturan.alamat_lingkungan || "",
+      jam_layanan: pengaturan.jam_layanan || "",
+      kata_sambutan: pengaturan.kata_sambutan || "",
+      wa_admin_lupa_pin: pengaturan.wa_admin_lupa_pin || "",
+    },
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -254,6 +266,33 @@ export async function POST(req: NextRequest) {
       );
     }
     return NextResponse.json({ kontak: rec });
+  }
+
+  if (action === "update_profil") {
+    const namaRt = String(body.nama_rt || "").trim();
+    const alamat = String(body.alamat_lingkungan || "").trim();
+    const jam = String(body.jam_layanan || "").trim();
+    const sambutan = String(body.kata_sambutan || "").trim();
+    const waAdmin = normalizeWa(String(body.wa_admin_lupa_pin || "").trim());
+
+    if (namaRt) await store.setPengaturan("nama_rt", namaRt, session.userId);
+    if (alamat) await store.setPengaturan("alamat_lingkungan", alamat, session.userId);
+    if (jam) await store.setPengaturan("jam_layanan", jam, session.userId);
+    if (sambutan) await store.setPengaturan("kata_sambutan", sambutan, session.userId);
+    if (waAdmin) await store.setPengaturan("wa_admin_lupa_pin", waAdmin, session.userId);
+
+    await store.appendLog({
+      rt_id: session.rtId,
+      actor_user_id: session.userId,
+      actor_role: session.role,
+      action: "UPDATE_PROFIL_RT",
+      entity_type: "pengaturan_rt",
+      entity_id: session.rtId,
+      summary: `Pengurus memperbarui profil & footer landing page (${namaRt || session.rtId}).`,
+      request_id: randomUUID(),
+      ip_address: ipAddress,
+    });
+    return NextResponse.json({ ok: true });
   }
 
   return NextResponse.json({ error: "Aksi tidak dikenal." }, { status: 400 });

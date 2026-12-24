@@ -414,30 +414,35 @@ export function StitchDashboardView({
 
           <div className="card">
             <b>Tugas Saya ({remainingTasks})</b>
-            {tasks.map((t, i) => {
-              const isDone = Boolean(done[i]);
-              const cls = t.priority === "Tinggi" ? "er" : t.priority === "Sedang" ? "wr" : "ok";
-              return (
-                <div key={i} className="row">
-                  <button
-                    type="button"
-                    className="chk"
-                    aria-pressed={isDone}
-                    aria-label={`Tandai selesai: ${t.title}`}
-                    onClick={() => setDone((p) => ({ ...p, [i]: !p[i] }))}
-                    style={{
-                      background: isDone ? "#03624C" : "var(--card)",
-                      borderColor: isDone ? "#03624C" : "#AACBC4",
-                    }}
-                  />
-                  <div style={{ flex: 1, fontSize: 12, textDecoration: isDone ? "line-through" : "none" }}>
-                    <b>{t.title}</b>
-                    <p className="mu">{t.sub}</p>
+            {tasks
+              .map((t, i) => ({ t, i }))
+              .filter(({ i }) => !done[i])
+              .map(({ t, i }) => {
+                const cls = t.priority === "Tinggi" ? "er" : t.priority === "Sedang" ? "wr" : "ok";
+                return (
+                  <div key={i} className="row">
+                    <button
+                      type="button"
+                      className="chk"
+                      aria-pressed={false}
+                      aria-label={`Tandai selesai: ${t.title}`}
+                      onClick={() => setDone((p) => ({ ...p, [i]: true }))}
+                      style={{
+                        background: "var(--card)",
+                        borderColor: "#AACBC4",
+                      }}
+                    />
+                    <div style={{ flex: 1, fontSize: 12 }}>
+                      <b>{t.title}</b>
+                      <p className="mu">{t.sub}</p>
+                    </div>
+                    <span className={`pill ${cls}`}>{t.priority}</span>
                   </div>
-                  <span className={`pill ${cls}`}>{t.priority}</span>
-                </div>
-              );
-            })}
+                );
+              })}
+            {remainingTasks === 0 && (
+              <p className="mu" style={{ marginTop: 8 }}>Semua tugas telah diselesaikan.</p>
+            )}
           </div>
 
           <div className="card">

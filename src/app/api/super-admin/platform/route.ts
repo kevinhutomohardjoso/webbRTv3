@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { getCurrentSession } from "@/lib/auth";
+import { getCurrentSession, hashCredential } from "@/lib/auth";
+import { validateUserCredential } from "@/lib/credential-policy";
 import {
   calculateExtendedLicenseDates,
   deriveLicenseStatus,
 } from "@/lib/license";
-import { canAccessPlatformPanel } from "@/lib/rbac";
+import { canAccessPlatformPanel, isPengurusRole } from "@/lib/rbac";
 import { withDistributedLock } from "@/lib/redis";
 import { getClientMeta } from "@/lib/request";
 import { getDataStore } from "@/lib/store";
+import type { Role } from "@/lib/types";
+import { normalizeWa } from "@/lib/warga-csv";
 
 export async function GET() {
   const session = await getCurrentSession();
@@ -17,13 +20,33 @@ export async function GET() {
   }
 
   const store = getDataStore();
-  const [backups, pengaturan] = await Promise.all([
+  const [backups, pengaturan, users] = await Promise.all([
     store.listBackups(),
     store.getPengaturan(),
+    store.listUsers(),
   ]);
+
+  const pengurus = users
+    .filter((u) => isPengurusRole(u.role))
+    .map((u) => ({
+      id: u.id,
+      username: u.username,
+      nama: u.nama,
+      role: u.role,
+      is_active: u.is_active,
+      must_change_credential: u.must_change_credential,
+    }));
 
   return NextResponse.json({
     backups,
+    pengaturan: {
+      nama_rt: pengaturan.nama_rt || "",
+      alamat_lingkungan: pengaturan.alamat_lingkungan || "",
+      jam_layanan: pengaturan.jam_layanan || "",
+      kata_sambutan: pengaturan.kata_sambutan || "",
+      wa_admin_lupa_pin: pengaturan.wa_admin_lupa_pin || "",
+    },
+    pengurus,
     license: {
       status: deriveLicenseStatus({
         statusManual: pengaturan.status_manual,
@@ -210,6 +233,120 @@ export async function POST(req: NextRequest) {
           graceUntil: nextPengaturan.grace_until || "",
         },
       });
+    }
+
+    if (action === "update_rt_profile") {
+      const namaRt = String(body.nama_rt || "").trim();
+      const alamat = String(body.alamat_lingkungan || "").trim();
+      const jam = String(body.jam_layanan || "").trim();
+      const sambutan = String(body.kata_sambutan || "").trim();
+      const waAdmin = normalizeWa(String(body.wa_admin_lupa_pin || "").trim());
+
+      if (namaRt) await store.setPengaturan("nama_rt", namaRt, session.userId);
+      if (alamat) await store.setPengaturan("alamat_lingkungan", alamat, session.userId);
+      if (jam) await store.setPengaturan("jam_layanan", jam, session.userId);
+      if (sambutan) await store.setPengaturan("kata_sambutan", sambutan, session.userId);
+      if (waAdmin) await store.setPengaturan("wa_admin_lupa_pin", waAdmin, session.userId);
+
+      await store.appendLog({
+        rt_id: session.rtId,
+        actor_user_id: session.userId,
+        actor_role: session.role,
+        action: "UPDATE_RT_PROFILE",
+        entity_type: "pengaturan_rt",
+        entity_id: session.rtId,
+        summary: `Super Admin memperbarui profil RT (${namaRt || session.rtId}).`,
+        request_id: randomUUID(),
+        ip_address: ipAddress,
+      });
+
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "create_pengurus") {
+      const nama = String(body.nama || "").trim();
+      const username = String(body.username || "").trim();
+      const role = String(body.role || "ketua_rt") as Role;
+      const password = String(body.password || "").trim();
+
+      if (!nama || !username || !isPengurusRole(role)) {
+        return NextResponse.json(
+          { error: "Nama, username, dan jabatan pengurus wajib valid." },
+          { status: 400 }
+        );
+      }
+
+      const check = validateUserCredential(password);
+      if (!check.valid) {
+        return NextResponse.json(
+          { error: check.error || "PIN / kata sandi sementara tidak memenuhi syarat." },
+          { status: 400 }
+        );
+      }
+
+      const existing = await store.findUserByIdentifier(username);
+      if (existing) {
+        return NextResponse.json(
+          { error: `Username "${username}" sudah terdaftar.` },
+          { status: 409 }
+        );
+      }
+
+      const passwordHash = await hashCredential(password);
+      const created = await store.createUser({
+        rt_id: session.rtId,
+        username,
+        nama,
+        password_hash: passwordHash,
+        role,
+        rumah_id: null,
+        must_change_credential: true,
+        failed_login_count: 0,
+        locked_until: null,
+        is_active: true,
+        last_login_at: null,
+        created_by: session.userId,
+        updated_by: session.userId,
+      });
+
+      await store.appendLog({
+        rt_id: session.rtId,
+        actor_user_id: session.userId,
+        actor_role: session.role,
+        action: "CREATE_PENGURUS",
+        entity_type: "users",
+        entity_id: created.id,
+        summary: `Menambahkan akun pengurus ${created.nama} (${created.role}).`,
+        request_id: randomUUID(),
+        ip_address: ipAddress,
+      });
+
+      return NextResponse.json({ ok: true, id: created.id }, { status: 201 });
+    }
+
+    if (action === "toggle_user_active") {
+      const userId = String(body.user_id || "").trim();
+      const target = await store.findUserById(userId);
+      if (!target || target.role === "super_admin") {
+        return NextResponse.json({ error: "Akun tidak ditemukan." }, { status: 404 });
+      }
+      const nextActive = !target.is_active;
+      await store.updateUser(target.id, {
+        is_active: nextActive,
+        updated_by: session.userId,
+      });
+      await store.appendLog({
+        rt_id: session.rtId,
+        actor_user_id: session.userId,
+        actor_role: session.role,
+        action: nextActive ? "ACTIVATE_USER" : "DEACTIVATE_USER",
+        entity_type: "users",
+        entity_id: target.id,
+        summary: `${nextActive ? "Mengaktifkan" : "Menonaktifkan"} akun ${target.username}.`,
+        request_id: randomUUID(),
+        ip_address: ipAddress,
+      });
+      return NextResponse.json({ ok: true });
     }
 
     return NextResponse.json({ error: "Aksi tidak dikenal." }, { status: 400 });

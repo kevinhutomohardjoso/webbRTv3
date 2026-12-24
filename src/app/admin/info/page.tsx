@@ -44,7 +44,20 @@ export default async function AdminInfoPage() {
       userRole={session.role}
       navItems={getAdminNavItems(session.role === "super_admin")}
     >
-      <AdminInfoClient initialData={{ pengumuman, jadwal, kontak }} />
+      <AdminInfoClient
+        initialData={{
+          pengumuman,
+          jadwal,
+          kontak,
+          profil: {
+            nama_rt: pengaturan.nama_rt || "",
+            alamat_lingkungan: pengaturan.alamat_lingkungan || "",
+            jam_layanan: pengaturan.jam_layanan || "",
+            kata_sambutan: pengaturan.kata_sambutan || "",
+            wa_admin_lupa_pin: pengaturan.wa_admin_lupa_pin || "",
+          },
+        }}
+      />
     </AppShell>
   );
 }

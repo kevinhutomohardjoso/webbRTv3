@@ -32,7 +32,7 @@ export function LoginModal({
   if (!open) return null;
 
   const waUrl = `https://wa.me/${waAdminPhone}?text=${encodeURIComponent(
-    "Halo Pengurus, saya lupa PIN/kata sandi login RukunWarga. Mohon reset."
+    "Halo Pengurus, saya lupa PIN/kata sandi login RukunTetangga. Mohon reset."
   )}`;
 
   async function handleLogin(e: React.FormEvent) {
@@ -109,7 +109,7 @@ export function LoginModal({
         className="rw-login-card"
         role="dialog"
         aria-modal="true"
-        aria-label="Masuk RukunWarga"
+        aria-label="Masuk RukunTetangga"
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -122,20 +122,10 @@ export function LoginModal({
             marginBottom: 18,
           }}
         >
-          <span
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              background: "#00DF81",
-              color: "#032221",
-              display: "grid",
-              placeItems: "center",
-            }}
-          >
-            <Icon name="building-community" size={18} />
+          <span style={{ color: "#00DF81", display: "inline-flex", alignItems: "center" }}>
+            <Icon name="building-community" size={24} />
           </span>
-          <span>RukunWarga</span>
+          <span>RukunTetangga</span>
           {closable && onClose && (
             <button
               type="button"

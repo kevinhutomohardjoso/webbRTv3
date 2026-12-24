@@ -14,9 +14,16 @@ interface InfoPayload {
   pengumuman: PengumumanRecord[];
   jadwal: JadwalKegiatanRecord[];
   kontak: KontakPentingRecord[];
+  profil?: {
+    nama_rt: string;
+    alamat_lingkungan: string;
+    jam_layanan: string;
+    kata_sambutan: string;
+    wa_admin_lupa_pin: string;
+  };
 }
 
-type InfoTab = "pengumuman" | "jadwal" | "kontak";
+type InfoTab = "pengumuman" | "jadwal" | "kontak" | "profil";
 
 export function AdminInfoClient({ initialData }: { initialData: InfoPayload }) {
   const searchParams = useSearchParams();
@@ -24,7 +31,7 @@ export function AdminInfoClient({ initialData }: { initialData: InfoPayload }) {
   const pathname = usePathname();
   const urlTab = searchParams.get("tab");
   const validTab = (v: string | null): InfoTab =>
-    v === "jadwal" || v === "kontak" ? v : "pengumuman";
+    v === "jadwal" || v === "kontak" || v === "profil" ? v : "pengumuman";
 
   const [data, setData] = useState<InfoPayload>(initialData);
   const [tab, setTab] = useState<InfoTab>(() => validTab(urlTab));
@@ -55,6 +62,12 @@ export function AdminInfoClient({ initialData }: { initialData: InfoPayload }) {
   const [kKat, setKKat] = useState("Darurat");
   const [kTel, setKTel] = useState("");
   const [kKet, setKKet] = useState("");
+
+  const [profNama, setProfNama] = useState(initialData.profil?.nama_rt || "");
+  const [profAlamat, setProfAlamat] = useState(initialData.profil?.alamat_lingkungan || "");
+  const [profJam, setProfJam] = useState(initialData.profil?.jam_layanan || "");
+  const [profSambutan, setProfSambutan] = useState(initialData.profil?.kata_sambutan || "");
+  const [profWa, setProfWa] = useState(initialData.profil?.wa_admin_lupa_pin || "");
 
   async function callApi(payload: Record<string, unknown>, okMsg: string) {
     setBusy(true);
@@ -100,6 +113,7 @@ export function AdminInfoClient({ initialData }: { initialData: InfoPayload }) {
           ["pengumuman", "Pengumuman"],
           ["jadwal", "Jadwal & Ronda"],
           ["kontak", "Kontak Penting"],
+          ["profil", "Profil & Footer RT"],
         ] as const).map(([key, label]) => (
           <button
             key={key}
@@ -244,6 +258,87 @@ export function AdminInfoClient({ initialData }: { initialData: InfoPayload }) {
             ))}
           </section>
         </div>
+      )}
+
+      {tab === "profil" && (
+        <form
+          className="rw-card"
+          style={{ display: "flex", flexDirection: "column", gap: 12 }}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await callApi(
+              {
+                action: "update_profil",
+                nama_rt: profNama,
+                alamat_lingkungan: profAlamat,
+                jam_layanan: profJam,
+                kata_sambutan: profSambutan,
+                wa_admin_lupa_pin: profWa,
+              },
+              "Profil & footer halaman depan berhasil diperbarui."
+            );
+          }}
+        >
+          <h2 style={{ fontSize: 18, fontWeight: 600 }}>
+            Pengaturan Profil, Sambutan &amp; Footer RT
+          </h2>
+          <p className="mu" style={{ fontSize: 13 }}>
+            Data ini tampil pada halaman depan (Landing Page) dan footer website.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+            <label style={{ fontSize: 12 }}>
+              Nama RT
+              <input
+                value={profNama}
+                onChange={(e) => setProfNama(e.target.value)}
+                placeholder="Contoh: RT 05 · Perumahan Graha Asri"
+                style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+              />
+            </label>
+            <label style={{ fontSize: 12 }}>
+              Alamat / Wilayah (Footer)
+              <input
+                value={profAlamat}
+                onChange={(e) => setProfAlamat(e.target.value)}
+                placeholder="Contoh: Jl. Graha Asri Raya"
+                style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+              />
+            </label>
+            <label style={{ fontSize: 12 }}>
+              Jam Layanan (Footer)
+              <input
+                value={profJam}
+                onChange={(e) => setProfJam(e.target.value)}
+                placeholder="Senin–Sabtu, 08.00–20.00 WIB"
+                style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+              />
+            </label>
+            <label style={{ fontSize: 12 }}>
+              WhatsApp Admin (Lupa PIN)
+              <input
+                value={profWa}
+                onChange={(e) => setProfWa(e.target.value)}
+                placeholder="6281234567890"
+                style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+              />
+            </label>
+          </div>
+          <label style={{ fontSize: 12 }}>
+            Kata Sambutan (Halaman Depan)
+            <textarea
+              rows={3}
+              value={profSambutan}
+              onChange={(e) => setProfSambutan(e.target.value)}
+              placeholder="Selamat datang di portal digital lingkungan kita..."
+              style={{ display: "block", width: "100%", marginTop: 4, padding: 10, borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+            />
+          </label>
+          <div>
+            <button type="submit" disabled={busy} className="rw-btn rw-btn-primary">
+              Simpan Perubahan
+            </button>
+          </div>
+        </form>
       )}
     </div>
   );
