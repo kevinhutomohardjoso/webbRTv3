@@ -36,16 +36,16 @@ export default async function SuperAdminPage({
   const [googleHealth, licenseStatus, pengaturan, initialBackups, rumah, iuran, kas, sessions, users, logs, jadwal] =
     await Promise.all([
       checkGoogleHealth(),
-      store.getLicenseStatus(),
-      store.getPengaturan(),
-      store.listBackups(),
-      store.listRumah(),
-      store.listIuran(),
-      store.listKasRt(),
-      store.listActiveSessions(),
-      store.listUsers(),
-      store.listLogs(10),
-      store.listJadwal(),
+      store.getLicenseStatus().catch(() => "aktif" as const),
+      store.getPengaturan().catch(() => ({} as Record<string, string>)),
+      store.listBackups().catch(() => []),
+      store.listRumah().catch(() => []),
+      store.listIuran().catch(() => []),
+      store.listKasRt().catch(() => []),
+      store.listActiveSessions().catch(() => []),
+      store.listUsers().catch(() => []),
+      store.listLogs(10).catch(() => []),
+      store.listJadwal().catch(() => []),
     ]);
 
   const initialHealth: HealthPayload = {

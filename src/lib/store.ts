@@ -1590,11 +1590,19 @@ class GoogleSheetsStore implements DataStore {
 
   private async readSheetRows(sheetName: string): Promise<string[][]> {
     const sheets = await getSheetsClient();
-    const res = await sheets.spreadsheets.values.get({
-      spreadsheetId: this.spreadsheetId,
-      range: `${sheetName}!A:Z`,
-    });
-    return res.data.values || [];
+    try {
+      const res = await sheets.spreadsheets.values.get({
+        spreadsheetId: this.spreadsheetId,
+        range: `${sheetName}!A:Z`,
+      });
+      return res.data.values || [];
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes("Unable to parse range") || msg.includes("not found")) {
+        return [];
+      }
+      throw err;
+    }
   }
 
   private async appendSheetRow(sheetName: string, row: string[]): Promise<void> {
