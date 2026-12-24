@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 
 export default function SuperAdminLoginPage() {
-  const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,8 +24,7 @@ export default function SuperAdminLoginPage() {
         setError(data.error || "Username atau kata sandi tidak valid.");
         return;
       }
-      router.push("/super-admin");
-      router.refresh();
+      window.location.assign("/super-admin");
     } catch {
       setError("Gagal menghubungi server.");
     } finally {

@@ -66,7 +66,12 @@ export async function getCurrentSession(): Promise<SessionPayload | null> {
   if (!payload) return null;
 
   const store = getDataStore();
-  const active = await store.findSessionById(payload.sessionId);
+  let active = await store.findSessionById(payload.sessionId);
+  if (!active) {
+    // Handle brief Google Sheets propagation delay right after login
+    await new Promise((r) => setTimeout(r, 300));
+    active = await store.findSessionById(payload.sessionId);
+  }
   if (!active || !active.is_active || active.revoked_at) {
     return null;
   }

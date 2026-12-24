@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { loginSuperAdmin, setSessionCookie } from "@/lib/auth";
+import { SESSION_COOKIE_NAME, loginSuperAdmin } from "@/lib/auth";
+import { getAppConfig } from "@/lib/config";
 import { getClientMeta } from "@/lib/request";
 
 export async function POST(req: NextRequest) {
@@ -31,9 +32,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await setSessionCookie(result.jwt);
-
-    return NextResponse.json({
+    const cfg = getAppConfig();
+    const res = NextResponse.json({
       user: {
         id: result.session.userId,
         nama: result.session.nama,
@@ -41,6 +41,14 @@ export async function POST(req: NextRequest) {
         role: result.session.role,
       },
     });
+    res.cookies.set(SESSION_COOKIE_NAME, result.jwt, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: cfg.sessionTtlDays * 24 * 60 * 60,
+    });
+    return res;
   } catch (err) {
     return NextResponse.json(
       {
