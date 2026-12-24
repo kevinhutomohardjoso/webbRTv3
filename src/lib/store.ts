@@ -1575,6 +1575,14 @@ class GoogleSheetsStore implements DataStore {
   private spreadsheetId = getAppConfig().spreadsheetId;
   private rtId = getAppConfig().rtId;
 
+  private isHeaderRow(r: string[] | undefined, idx: number): boolean {
+    return idx === 0 && (r?.[0] || "").trim().toLowerCase() === "id";
+  }
+
+  private dataRows(rows: string[][]): string[][] {
+    return this.isHeaderRow(rows[0], 0) ? rows.slice(1) : rows;
+  }
+
   private async readSheetRows(sheetName: string): Promise<string[][]> {
     const sheets = await getSheetsClient();
     const res = await sheets.spreadsheets.values.get({
@@ -1597,7 +1605,7 @@ class GoogleSheetsStore implements DataStore {
   async getPengaturan(): Promise<Record<string, string>> {
     const rows = await this.readSheetRows("pengaturan_rt");
     const out: Record<string, string> = {};
-    for (const r of rows.slice(1)) {
+    for (const r of this.dataRows(rows)) {
       if (r[1] === this.rtId && r[2]) out[r[2]] = r[3] || "";
     }
     return out;
@@ -1605,7 +1613,7 @@ class GoogleSheetsStore implements DataStore {
 
   async setPengaturan(key: string, value: string, updatedBy: string): Promise<void> {
     const rows = await this.readSheetRows("pengaturan_rt");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[1] === this.rtId && r[2] === key);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[1] === this.rtId && r[2] === key);
     const now = new Date().toISOString();
     if (rowIdx === -1) {
       await this.appendSheetRow("pengaturan_rt", [randomUUID(), this.rtId, key, value, "string", now, updatedBy]);
@@ -1654,8 +1662,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listUsers(): Promise<UserRecord[]> {
     const rows = await this.readSheetRows("users");
-    return rows
-      .slice(1)
+    return this.dataRows(rows)
       .filter((r) => r[1] === this.rtId)
       .map((r) => this.mapUserRow(r));
   }
@@ -1709,7 +1716,7 @@ class GoogleSheetsStore implements DataStore {
     patch: Partial<UserRecord>
   ): Promise<UserRecord> {
     const rows = await this.readSheetRows("users");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === userId);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === userId);
     if (rowIdx === -1) throw new Error("Akun tidak ditemukan.");
     const current = this.mapUserRow(rows[rowIdx]);
     const updated: UserRecord = {
@@ -1770,8 +1777,7 @@ class GoogleSheetsStore implements DataStore {
   async listActiveSessions(userId?: string): Promise<SessionRecord[]> {
     const rows = await this.readSheetRows("active_sessions");
     const now = Date.now();
-    return rows
-      .slice(1)
+    return this.dataRows(rows)
       .filter((r) => r[1] === this.rtId)
       .map((r) => this.mapSessionRow(r))
       .filter(
@@ -1785,7 +1791,7 @@ class GoogleSheetsStore implements DataStore {
 
   async findSessionById(sessionId: string): Promise<SessionRecord | null> {
     const rows = await this.readSheetRows("active_sessions");
-    const found = rows.find((r, idx) => idx > 0 && r[0] === sessionId);
+    const found = rows.find((r, idx) => !this.isHeaderRow(r, idx) && r[0] === sessionId);
     return found ? this.mapSessionRow(found) : null;
   }
 
@@ -1810,7 +1816,7 @@ class GoogleSheetsStore implements DataStore {
 
   async touchSession(sessionId: string): Promise<void> {
     const rows = await this.readSheetRows("active_sessions");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === sessionId);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === sessionId);
     if (rowIdx === -1) return;
     const sheets = await getSheetsClient();
     await sheets.spreadsheets.values.update({
@@ -1823,7 +1829,7 @@ class GoogleSheetsStore implements DataStore {
 
   async revokeSession(sessionId: string, revokedBy: string): Promise<void> {
     const rows = await this.readSheetRows("active_sessions");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === sessionId);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === sessionId);
     if (rowIdx === -1) return;
     const sheets = await getSheetsClient();
     await sheets.spreadsheets.values.update({
@@ -1869,8 +1875,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listLogs(limit = 50): Promise<LogAktivitasRecord[]> {
     const rows = await this.readSheetRows("log_aktivitas");
-    return rows
-      .slice(1)
+    return this.dataRows(rows)
       .filter((r) => r[1] === this.rtId)
       .reverse()
       .slice(0, limit)
@@ -1909,8 +1914,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listRumah(): Promise<RumahRecord[]> {
     const rows = await this.readSheetRows("rumah");
-    return rows
-      .slice(1)
+    return this.dataRows(rows)
       .filter((r) => r[1] === this.rtId)
       .map((r) => this.mapRumahRow(r));
   }
@@ -1953,7 +1957,7 @@ class GoogleSheetsStore implements DataStore {
     patch: Partial<RumahRecord>
   ): Promise<RumahRecord> {
     const rows = await this.readSheetRows("rumah");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === rumahId);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === rumahId);
     if (rowIdx === -1) throw new Error("Data rumah tidak ditemukan.");
     const updated: RumahRecord = {
       ...this.mapRumahRow(rows[rowIdx]),
@@ -2003,7 +2007,7 @@ class GoogleSheetsStore implements DataStore {
     if (sheetId === undefined) return false;
 
     const rows = await this.readSheetRows(sheetName);
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === id);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === id);
     if (rowIdx === -1) return false;
 
     await sheets.spreadsheets.batchUpdate({
@@ -2061,8 +2065,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listPenghuni(rumahId?: string): Promise<PenghuniRecord[]> {
     const rows = await this.readSheetRows("penghuni");
-    return rows
-      .slice(1)
+    return this.dataRows(rows)
       .filter((r) => r[1] === this.rtId && (!rumahId || r[2] === rumahId))
       .map((r) => this.mapPenghuniRow(r));
   }
@@ -2108,7 +2111,7 @@ class GoogleSheetsStore implements DataStore {
     patch: Partial<PenghuniRecord>
   ): Promise<PenghuniRecord> {
     const rows = await this.readSheetRows("penghuni");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === penghuniId);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === penghuniId);
     if (rowIdx === -1) throw new Error("Data penghuni tidak ditemukan.");
     const updated: PenghuniRecord = {
       ...this.mapPenghuniRow(rows[rowIdx]),
@@ -2152,8 +2155,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listTarifIuran(): Promise<TarifIuranRecord[]> {
     const rows = await this.readSheetRows("tarif_iuran");
-    return rows
-      .slice(1)
+    return this.dataRows(rows)
       .filter((r) => r[1] === this.rtId)
       .map((r) => ({
         id: r[0] || "",
@@ -2212,8 +2214,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listIuran(rumahId?: string): Promise<IuranRecord[]> {
     const rows = await this.readSheetRows("iuran");
-    return rows
-      .slice(1)
+    return this.dataRows(rows)
       .filter((r) => r[1] === this.rtId && (!rumahId || r[2] === rumahId))
       .map((r) => this.mapIuranRow(r));
   }
@@ -2258,7 +2259,7 @@ class GoogleSheetsStore implements DataStore {
     patch: Partial<IuranRecord>
   ): Promise<IuranRecord> {
     const rows = await this.readSheetRows("iuran");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === iuranId);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === iuranId);
     if (rowIdx === -1) throw new Error("Tagihan iuran tidak ditemukan.");
     const updated: IuranRecord = {
       ...this.mapIuranRow(rows[rowIdx]),
@@ -2319,8 +2320,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listPembayaran(rumahId?: string): Promise<PembayaranIuranRecord[]> {
     const rows = await this.readSheetRows("pembayaran_iuran");
-    return rows
-      .slice(1)
+    return this.dataRows(rows)
       .filter((r) => r[1] === this.rtId && (!rumahId || r[3] === rumahId))
       .reverse()
       .map((r) => this.mapPembayaranRow(r));
@@ -2366,7 +2366,7 @@ class GoogleSheetsStore implements DataStore {
     patch: Partial<PembayaranIuranRecord>
   ): Promise<PembayaranIuranRecord> {
     const rows = await this.readSheetRows("pembayaran_iuran");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === id);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === id);
     if (rowIdx === -1) throw new Error("Pembayaran tidak ditemukan.");
     const updated: PembayaranIuranRecord = {
       ...this.mapPembayaranRow(rows[rowIdx]),
@@ -2406,8 +2406,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listKasRt(): Promise<KasRtRecord[]> {
     const rows = await this.readSheetRows("kas_rt");
-    return rows
-      .slice(1)
+    return this.dataRows(rows)
       .filter((r) => r[1] === this.rtId)
       .reverse()
       .map((r) => ({
@@ -2480,7 +2479,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listPengumuman(): Promise<PengumumanRecord[]> {
     const rows = await this.readSheetRows("pengumuman");
-    return rows.slice(1).filter((r) => r[1] === this.rtId).reverse().map((r) => this.mapPengumumanRow(r));
+    return this.dataRows(rows).filter((r) => r[1] === this.rtId).reverse().map((r) => this.mapPengumumanRow(r));
   }
 
   async createPengumuman(input: Omit<PengumumanRecord, "id" | "created_at" | "updated_at">): Promise<PengumumanRecord> {
@@ -2492,7 +2491,7 @@ class GoogleSheetsStore implements DataStore {
 
   async updatePengumuman(id: string, patch: Partial<PengumumanRecord>): Promise<PengumumanRecord> {
     const rows = await this.readSheetRows("pengumuman");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === id);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === id);
     if (rowIdx === -1) throw new Error("Pengumuman tidak ditemukan.");
     const u: PengumumanRecord = { ...this.mapPengumumanRow(rows[rowIdx]), ...patch, updated_at: new Date().toISOString() };
     const sheets = await getSheetsClient();
@@ -2521,7 +2520,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listJadwal(): Promise<JadwalKegiatanRecord[]> {
     const rows = await this.readSheetRows("jadwal_kegiatan");
-    return rows.slice(1).filter((r) => r[1] === this.rtId).reverse().map((r) => this.mapJadwalRow(r));
+    return this.dataRows(rows).filter((r) => r[1] === this.rtId).reverse().map((r) => this.mapJadwalRow(r));
   }
 
   async createJadwal(input: Omit<JadwalKegiatanRecord, "id" | "created_at" | "updated_at">): Promise<JadwalKegiatanRecord> {
@@ -2533,7 +2532,7 @@ class GoogleSheetsStore implements DataStore {
 
   async updateJadwal(id: string, patch: Partial<JadwalKegiatanRecord>): Promise<JadwalKegiatanRecord> {
     const rows = await this.readSheetRows("jadwal_kegiatan");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === id);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === id);
     if (rowIdx === -1) throw new Error("Jadwal tidak ditemukan.");
     const u: JadwalKegiatanRecord = { ...this.mapJadwalRow(rows[rowIdx]), ...patch, updated_at: new Date().toISOString() };
     const sheets = await getSheetsClient();
@@ -2561,7 +2560,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listKontak(): Promise<KontakPentingRecord[]> {
     const rows = await this.readSheetRows("kontak_penting");
-    return rows.slice(1).filter((r) => r[1] === this.rtId).map((r) => this.mapKontakRow(r)).sort((a, b) => a.urutan - b.urutan);
+    return this.dataRows(rows).filter((r) => r[1] === this.rtId).map((r) => this.mapKontakRow(r)).sort((a, b) => a.urutan - b.urutan);
   }
 
   async createKontak(input: Omit<KontakPentingRecord, "id" | "created_at" | "updated_at">): Promise<KontakPentingRecord> {
@@ -2573,7 +2572,7 @@ class GoogleSheetsStore implements DataStore {
 
   async updateKontak(id: string, patch: Partial<KontakPentingRecord>): Promise<KontakPentingRecord> {
     const rows = await this.readSheetRows("kontak_penting");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === id);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === id);
     if (rowIdx === -1) throw new Error("Kontak tidak ditemukan.");
     const u: KontakPentingRecord = { ...this.mapKontakRow(rows[rowIdx]), ...patch, updated_at: new Date().toISOString() };
     const sheets = await getSheetsClient();
@@ -2603,7 +2602,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listSurat(rumahId?: string): Promise<PengajuanSuratRecord[]> {
     const rows = await this.readSheetRows("pengajuan_surat");
-    return rows.slice(1).filter((r) => r[1] === this.rtId && (!rumahId || r[2] === rumahId)).reverse().map((r) => this.mapSuratRow(r));
+    return this.dataRows(rows).filter((r) => r[1] === this.rtId && (!rumahId || r[2] === rumahId)).reverse().map((r) => this.mapSuratRow(r));
   }
 
   async findSuratById(id: string): Promise<PengajuanSuratRecord | null> {
@@ -2619,7 +2618,7 @@ class GoogleSheetsStore implements DataStore {
 
   async updateSurat(id: string, patch: Partial<PengajuanSuratRecord>): Promise<PengajuanSuratRecord> {
     const rows = await this.readSheetRows("pengajuan_surat");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === id);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === id);
     if (rowIdx === -1) throw new Error("Pengajuan surat tidak ditemukan.");
     const u: PengajuanSuratRecord = { ...this.mapSuratRow(rows[rowIdx]), ...patch, updated_at: new Date().toISOString() };
     const sheets = await getSheetsClient();
@@ -2647,7 +2646,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listAduan(rumahId?: string): Promise<AduanRecord[]> {
     const rows = await this.readSheetRows("aduan");
-    return rows.slice(1).filter((r) => r[1] === this.rtId && (!rumahId || r[2] === rumahId)).reverse().map((r) => this.mapAduanRow(r));
+    return this.dataRows(rows).filter((r) => r[1] === this.rtId && (!rumahId || r[2] === rumahId)).reverse().map((r) => this.mapAduanRow(r));
   }
 
   async findAduanById(id: string): Promise<AduanRecord | null> {
@@ -2663,7 +2662,7 @@ class GoogleSheetsStore implements DataStore {
 
   async updateAduan(id: string, patch: Partial<AduanRecord>): Promise<AduanRecord> {
     const rows = await this.readSheetRows("aduan");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === id);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === id);
     if (rowIdx === -1) throw new Error("Aduan tidak ditemukan.");
     const u: AduanRecord = { ...this.mapAduanRow(rows[rowIdx]), ...patch, updated_at: new Date().toISOString() };
     const sheets = await getSheetsClient();
@@ -2673,7 +2672,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listAduanHistory(aduanId?: string): Promise<AduanStatusHistoryRecord[]> {
     const rows = await this.readSheetRows("aduan_status_history");
-    return rows.slice(1).filter((r) => r[1] === this.rtId && (!aduanId || r[2] === aduanId)).reverse().map((r) => ({
+    return this.dataRows(rows).filter((r) => r[1] === this.rtId && (!aduanId || r[2] === aduanId)).reverse().map((r) => ({
       id: r[0] || "",
       rt_id: r[1] || "",
       aduan_id: r[2] || "",
@@ -2711,7 +2710,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listTamu(rumahId?: string): Promise<TamuRecord[]> {
     const rows = await this.readSheetRows("tamu");
-    return rows.slice(1).filter((r) => r[1] === this.rtId && (!rumahId || r[2] === rumahId)).reverse().map((r) => this.mapTamuRow(r));
+    return this.dataRows(rows).filter((r) => r[1] === this.rtId && (!rumahId || r[2] === rumahId)).reverse().map((r) => this.mapTamuRow(r));
   }
 
   async findTamuById(id: string): Promise<TamuRecord | null> {
@@ -2727,7 +2726,7 @@ class GoogleSheetsStore implements DataStore {
 
   async updateTamu(id: string, patch: Partial<TamuRecord>): Promise<TamuRecord> {
     const rows = await this.readSheetRows("tamu");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === id);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === id);
     if (rowIdx === -1) throw new Error("Laporan tamu tidak ditemukan.");
     const u: TamuRecord = { ...this.mapTamuRow(rows[rowIdx]), ...patch, updated_at: new Date().toISOString() };
     const sheets = await getSheetsClient();
@@ -2748,7 +2747,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listAset(): Promise<AsetRecord[]> {
     const rows = await this.readSheetRows("aset");
-    return rows.slice(1).filter((r) => r[1] === this.rtId).reverse().map((r) => this.mapAsetRow(r));
+    return this.dataRows(rows).filter((r) => r[1] === this.rtId).reverse().map((r) => this.mapAsetRow(r));
   }
 
   async findAsetById(id: string): Promise<AsetRecord | null> {
@@ -2764,7 +2763,7 @@ class GoogleSheetsStore implements DataStore {
 
   async updateAset(id: string, patch: Partial<AsetRecord>): Promise<AsetRecord> {
     const rows = await this.readSheetRows("aset");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === id);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === id);
     if (rowIdx === -1) throw new Error("Aset tidak ditemukan.");
     const u: AsetRecord = { ...this.mapAsetRow(rows[rowIdx]), ...patch, updated_at: new Date().toISOString() };
     const sheets = await getSheetsClient();
@@ -2774,7 +2773,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listStokMutasi(asetId?: string): Promise<StokMutasiRecord[]> {
     const rows = await this.readSheetRows("stok");
-    return rows.slice(1).filter((r) => r[1] === this.rtId && (!asetId || r[2] === asetId)).reverse().map((r) => ({
+    return this.dataRows(rows).filter((r) => r[1] === this.rtId && (!asetId || r[2] === asetId)).reverse().map((r) => ({
       id: r[0] || "", rt_id: r[1] || "", aset_id: r[2] || "",
       jenis_mutasi: (r[3] as JenisMutasiStok) || "stok_awal", jumlah: Number(r[4] || "0"),
       arah: (r[5] as "masuk" | "keluar") || "masuk", referensi_id: r[6] || "",
@@ -2791,7 +2790,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listTataTertib(): Promise<TataTertibRecord[]> {
     const rows = await this.readSheetRows("tata_tertib");
-    return rows.slice(1).filter((r) => r[1] === this.rtId).reverse().map((r) => ({
+    return this.dataRows(rows).filter((r) => r[1] === this.rtId).reverse().map((r) => ({
       id: r[0] || "", rt_id: r[1] || "", judul: r[2] || "", isi: r[3] || "",
       status: (r[4] as StatusPengumuman) || "draft", created_at: r[5] || "",
       created_by: r[6] || "", updated_at: r[7] || "", updated_by: r[8] || "",
@@ -2807,7 +2806,7 @@ class GoogleSheetsStore implements DataStore {
 
   async updateTataTertib(id: string, patch: Partial<TataTertibRecord>): Promise<TataTertibRecord> {
     const rows = await this.readSheetRows("tata_tertib");
-    const rowIdx = rows.findIndex((r, idx) => idx > 0 && r[0] === id);
+    const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === id);
     if (rowIdx === -1) throw new Error("Tata tertib tidak ditemukan.");
     const r = rows[rowIdx];
     const u: TataTertibRecord = {
@@ -2822,7 +2821,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listNotulensi(): Promise<NotulensiRecord[]> {
     const rows = await this.readSheetRows("notulensi");
-    return rows.slice(1).filter((r) => r[1] === this.rtId).reverse().map((r) => ({
+    return this.dataRows(rows).filter((r) => r[1] === this.rtId).reverse().map((r) => ({
       id: r[0] || "", rt_id: r[1] || "", judul_rapat: r[2] || "", tanggal_rapat: r[3] || "",
       ringkasan: r[4] || "", file_id: r[5] || null, created_at: r[6] || "", created_by: r[7] || "",
       updated_at: r[8] || "", updated_by: r[9] || "",
@@ -2838,8 +2837,7 @@ class GoogleSheetsStore implements DataStore {
 
   async listBackups(): Promise<BackupManifestRecord[]> {
     const rows = await this.readSheetRows("file_metadata");
-    return rows
-      .slice(1)
+    return this.dataRows(rows)
       .filter((r) => r[1] === this.rtId && r[7] === "backup")
       .reverse()
       .map((r) => ({
