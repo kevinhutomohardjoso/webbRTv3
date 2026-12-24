@@ -1,0 +1,67 @@
+============================================================
+CONTEKAN PENGELOLAAN MCP STITCH DI ANTIGRAVITY
+============================================================
+
+1. LOKASI FILE KONFIGURASI MCP (GLOBAL)
+------------------------------------------------------------
+Di Antigravity, file mcp_config.json bersifat GLOBAL (berlaku
+untuk semua project, tidak perlu dibuat ulang di tiap folder).
+
+Lokasi file:
+  C:\Users\KEVIN\.gemini\config\mcp_config.json
+
+(Catatan: C:\Users\KEVIN\.gemini\antigravity\mcp_config.json
+adalah symlink ke file di atas, cukup edit salah satu saja.)
+
+Cara cepat membuka:
+- Di editor Antigravity: tekan Ctrl+P, lalu ketik mcp_config.json
+- Di Windows Explorer: buka %USERPROFILE%\.gemini\config\mcp_config.json
+
+
+2. CARA MENGAKTIFKAN STITCH MCP
+------------------------------------------------------------
+Isi file mcp_config.json dengan format berikut:
+
+{
+  "mcpServers": {
+    "stitch": {
+      "serverUrl": "https://stitch.googleapis.com/mcp",
+      "headers": {
+        "X-Goog-Api-Key": "<MASUKKAN_API_KEY_STITCH_ANDA>"
+      }
+    }
+  }
+}
+
+Setelah disimpan, mulai percakapan baru (New Conversation)
+agar konfigurasi terbaca.
+
+(Jangan simpan API key asli di dalam folder project/repo Git.)
+
+
+3. CARA MENGGUNAKAN DI PROJECT BARU
+------------------------------------------------------------
+- Tidak perlu menyalin mcp_config.json ke folder project baru.
+- Cukup buka project baru di Antigravity, MCP Stitch otomatis aktif.
+- Contoh perintah di chat:
+  * "Cek daftar project saya di Google Stitch"
+  * "Tampilkan daftar screen di project <nama/ID project>"
+  * "Baca desain screen <judul screen> sebagai acuan tampilan"
+
+
+4. CARA MENONAKTIFKAN / TIDAK MEMAKAI MCP
+------------------------------------------------------------
+A. Menonaktifkan permanen:
+   Buka C:\Users\KEVIN\.gemini\config\mcp_config.json
+   Hapus bagian "stitch" sehingga isinya menjadi:
+
+   {
+     "mcpServers": {}
+   }
+
+   Simpan file, lalu mulai percakapan baru.
+
+B. Tidak ingin dipakai sementara (per chat/tugas):
+   Tidak perlu mengedit mcp_config.json. Cukup tulis di prompt:
+   "Jangan gunakan Stitch MCP, kerjakan hanya dari file project."
+============================================================

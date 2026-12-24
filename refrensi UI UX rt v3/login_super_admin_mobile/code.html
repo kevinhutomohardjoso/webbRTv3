@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login Super Admin (mobile)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    html,body{margin:0;min-height:100%;background:#021B1A;font-family:Outfit,sans-serif}
+    *{box-sizing:border-box}
+    h2,p{margin:0}
+    .lo{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:rgba(2,27,26,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    .lg{width:100%;max-width:400px;background:rgba(3,34,33,.86);border:1px solid rgba(170,203,196,.2);border-radius:20px;padding:26px;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:rise .35s ease}
+    @keyframes rise{from{transform:translateY(12px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+    .shk{animation:shk .4s}
+    @keyframes shk{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+    .lbr{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;margin-bottom:18px}
+    .lm{width:30px;height:30px;border-radius:8px;background:#00DF81;color:#032221;display:grid;place-items:center;font-size:12px}
+    .lh{font-size:22px;font-weight:600;margin:0}
+    .lp{color:#AACBC4;font-size:13px;margin:6px 0 14px;line-height:1.5}
+    .ll{display:block;font-size:12px;color:#AACBC4;margin:12px 0 6px}
+    .lf{width:100%;min-height:46px;border-radius:10px;border:1px solid rgba(170,203,196,.25);background:rgba(255,255,255,.06);color:#fff;padding:0 14px;font:inherit;font-size:14px;display:flex;align-items:center}
+    .lf:focus{outline:2px solid #00DF81;outline-offset:1px}
+    .le{color:#FFB4A8;font-size:12px;min-height:18px;margin:10px 0 0}
+    .lbtn{width:100%;min-height:48px;border:1.5px solid transparent;border-radius:9999px;background:#00DF81;color:#032221;font:600 15px Outfit,sans-serif;padding:0 24px;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:10px;margin-top:8px;text-decoration:none;transition:transform .15s,background-color .18s,border-color .18s,box-shadow .18s}
+    .lbtn:hover{background:#00C974;transform:translateY(-1px)}
+    .lbtn:active{background:#00B368;transform:scale(.98)}
+    .lbtn:focus-visible{outline:none;box-shadow:0 0 0 2px #032221,0 0 0 4px #00DF81}
+    .sp{width:16px;height:16px;border-radius:50%;border:2px solid #032221;border-top-color:transparent;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .ck{stroke-dasharray:14;stroke-dashoffset:14;animation:draw .5s .1s ease forwards}
+    @keyframes draw{to{stroke-dashoffset:0}}
+    .lh2{color:#8FA9A4;font-size:12px;margin-top:12px}
+    @media(prefers-reduced-motion:reduce){.lg,.sp,.shk{animation:none}.ck{animation:none;stroke-dashoffset:0}}
+  </style>
+</head>
+<body>
+  <div style="min-height:100vh;background:radial-gradient(circle at 20% 20%,#03624C 0,#032221 45%,#021B1A 100%);position:relative;overflow:hidden">
+    <p style="position:absolute;left:24px;top:20px;color:#2FA98C;font-size:13px">/super_admin_only</p>
+    <div style="position:absolute;left:12%;top:25%;width:320px;height:200px;border-radius:20px;background:#0B453A;opacity:.6"></div>
+    <div style="position:absolute;right:10%;top:45%;width:380px;height:240px;border-radius:20px;background:#095544;opacity:.5"></div>
+  </div>
+  <div id="modalRoot"></div>
+  <script>
+    const state = { st: 'form', id: '', pw: '', code: '', err: '', shake: '' };
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function render() {
+      const root = document.getElementById('modalRoot');
+      const busy = state.st === 'checking';
+      const sForm = state.st === 'form' || state.st === 'checking';
+
+      let body = '';
+      if (sForm) {
+        body = `
+          <h2 class="lh">Masuk Super Admin</h2>
+          <p class="lp">Masuk dengan username dan kata sandi.</p>
+          <label class="ll" for="lid">Username</label>
+          <input id="lid" class="lf" value="${esc(state.id)}" autocomplete="username" placeholder="">
+          <label class="ll" for="lpw">Kata sandi</label>
+          <input id="lpw" class="lf" type="password" value="${esc(state.pw)}" autocomplete="current-password">
+          <p class="le" role="alert">${esc(state.err)}</p>
+          <button id="submitBtn" class="lbtn" type="button">
+            ${busy ? '<span class="sp"></span>Memeriksa...' : 'Masuk'}
+          </button>
+          <p class="lh2">Demo: kata sandi 'salah' akan ditolak.</p>
+        `;
+      } else {
+        body = `
+          <div style="text-align:center;padding:8px 0">
+            <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#00DF81" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" stroke-opacity=".3"></circle>
+              <path class="ck" d="m5 12l5 5L20 7" stroke-width="2"></path>
+            </svg>
+            <h2 class="lh" style="margin-top:10px">Terverifikasi</h2>
+            <p class="lp">Sesi Super Admin dibuat.</p>
+            <a class="lbtn" href="../panel-super-admin-mobile/PanelSuperAdminMobile.html">Buka Panel Super Admin</a>
+          </div>
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="lo">
+          <div class="lg ${state.shake}" role="dialog" aria-modal="true" aria-label="Masuk">
+            <div class="lbr">
+              <span class="lm">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m8 9l5 5v7H8v-4m0 4H3v-7l5-5m1 1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17h-8m0-14v.01M17 7v.01M17 11v.01M17 15v.01"></path>
+                </svg>
+              </span>
+              RukunWarga
+            </div>
+            ${body}
+          </div>
+        </div>
+      `;
+
+      const lid = document.getElementById('lid');
+      const lpw = document.getElementById('lpw');
+      if (lid) lid.addEventListener('input', (e) => { state.id = e.target.value; });
+      if (lpw) lpw.addEventListener('input', (e) => { state.pw = e.target.value; });
+
+      const sub = document.getElementById('submitBtn');
+      if (sub) sub.addEventListener('click', submitForm);
+    }
+
+    function submitForm() {
+      if (state.st === 'form') {
+        if (!state.id || !state.pw) {
+          state.err = 'Isi username dan kata sandi.';
+          render();
+          return;
+        }
+        state.st = 'checking';
+        state.err = '';
+        render();
+        setTimeout(() => {
+          if (state.pw === 'salah') {
+            state.st = 'form';
+            state.pw = '';
+            state.err = 'Username atau kata sandi tidak valid.';
+            state.shake = 'shk';
+            render();
+            setTimeout(() => { state.shake = ''; render(); }, 500);
+            return;
+          }
+          state.st = 'ok';
+          state.err = '';
+          render();
+        }, 1000);
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>

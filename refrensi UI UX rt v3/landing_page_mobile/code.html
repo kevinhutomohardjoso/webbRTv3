@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Landing versi mobile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body{margin:0;font-family:Outfit,sans-serif;color:var(--tx)}
+    *{box-sizing:border-box}
+    h1,h2,h3,p{margin:0}
+    a{color:inherit;text-decoration:none}
+    .b{border:1.5px solid transparent;border-radius:9999px;padding:0 24px;font:600 15px Outfit,sans-serif;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+    .g{background:#00DF81;color:#032221}
+    .g:hover{background:#00C974}
+    .g:active{background:#00B368;transform:scale(.98)}
+    .o{background:transparent;color:#fff;border:1.5px solid #2FA98C}
+    .o:hover{background:rgba(255,255,255,.1);border-color:#00DF81}
+    .o:active{background:rgba(0,223,129,.18);transform:scale(.98)}
+    .b:focus-visible{outline:none;box-shadow:0 0 0 2px #032221,0 0 0 4px #00DF81}
+    .card{background:var(--card);border-radius:16px;padding:22px;border:1px solid var(--bd)}
+    .ic{width:44px;height:44px;border-radius:12px;background:var(--okb);color:var(--okt);display:grid;place-items:center;font-weight:600}
+    .pad{padding-left:max(clamp(20px,5vw,56px),calc((100% - 1280px)/2));padding-right:max(clamp(20px,5vw,56px),calc((100% - 1280px)/2))}
+    .pill{padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600}
+    .ok{background:var(--okb);color:var(--okt)}
+    .wr{background:var(--wrb);color:var(--wrt)}
+    .links{display:flex;gap:28px;font-size:15px;color:#AACBC4}
+    .ft{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    td{padding:12px 8px;border-bottom:1px solid var(--bd2);text-align:left}
+    table{width:100%;border-collapse:collapse}
+    @media(max-width:900px){.links{display:none}}
+    .app{--bg:#F1F7F6;--soft:#F1F7F6;--card:#fff;--bd:#D5E5E1;--bd2:#E3EEEB;--tx:#021B1A;--mu:#4F5E5E;--mu2:#9AA8A6;--ac:#03624C;--lk:#095544;--okb:#D9F7E9;--okt:#095544;--wrb:#FFF1CC;--wrt:#7A5200;--erb:#FFE0DC;--ert:#9B2C1F;--erbd:#F3B6AE;color:var(--tx)}
+    .app[data-theme=dark]{--bg:#021B1A;--soft:#06302B;--card:#032221;--bd:#0B453A;--bd2:#0B3A33;--tx:#F1F7F6;--mu:#AACBC4;--mu2:#707D7D;--ac:#2CC295;--lk:#2CC295;--okb:#0B453A;--okt:#7FE9BD;--wrb:#3A2F0B;--wrt:#FFD27A;--erb:#3D1A16;--ert:#FFB4A8;--erbd:#6B2A22}
+    .app[data-theme=amoled]{--bg:#000;--soft:#0A0F0E;--card:#050807;--bd:#12332C;--bd2:#0C201C;--tx:#F1F7F6;--mu:#9FBFB8;--mu2:#5E6B6B;--ac:#2CC295;--lk:#2CC295;--okb:#06302B;--okt:#7FE9BD;--wrb:#2B2208;--wrt:#FFD27A;--erb:#2E1210;--ert:#FFB4A8;--erbd:#5A2520}
+    .app input{background:var(--card);color:var(--tx)}
+    @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+    .stg>*{animation:up .55s cubic-bezier(.2,.8,.2,1) backwards}
+    .stg>*:nth-child(2){animation-delay:70ms}
+    .stg>*:nth-child(3){animation-delay:140ms}
+    .stg>*:nth-child(4){animation-delay:210ms}
+    .stg>*:nth-child(5){animation-delay:280ms}
+    .sw *{transition:background-color .4s,color .4s,border-color .4s,fill .4s,stroke .4s}
+    ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+    .b{transition:transform .15s,box-shadow .15s,background-color .2s}
+    .b:hover{transform:translateY(-1px)}
+    .lo{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:rgba(2,27,26,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    .lg{width:100%;max-width:400px;background:rgba(3,34,33,.86);border:1px solid rgba(170,203,196,.2);border-radius:20px;padding:26px;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:rise .35s ease}
+    @keyframes rise{from{transform:translateY(12px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+    .shk{animation:shk .4s}
+    @keyframes shk{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+    .lbr{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;margin-bottom:18px}
+    .lm{width:30px;height:30px;border-radius:8px;background:#00DF81;color:#032221;display:grid;place-items:center;font-size:12px}
+    .lx{margin-left:auto;background:none;border:1.5px solid transparent;border-radius:9999px;color:#AACBC4;font-size:24px;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;transition:background-color .18s,border-color .18s,transform .15s}
+    .lx:hover{background:rgba(255,255,255,.1);color:#fff}
+    .lx:active{background:rgba(0,223,129,.16);transform:scale(.96)}
+    .lx:focus-visible{outline:none;border-color:#00DF81}
+    .lh{font-size:22px;font-weight:600;margin:0}
+    .lp{color:#AACBC4;font-size:13px;margin:6px 0 14px;line-height:1.5}
+    .ll{display:block;font-size:12px;color:#AACBC4;margin:12px 0 6px}
+    .lf{width:100%;min-height:46px;border-radius:10px;border:1px solid rgba(170,203,196,.25);background:rgba(255,255,255,.06);color:#fff;padding:0 14px;font:inherit;font-size:14px;display:flex;align-items:center}
+    .lf:focus{outline:2px solid #00DF81;outline-offset:1px}
+    .le{color:#FFB4A8;font-size:12px;min-height:18px;margin:10px 0 0}
+    .lbtn{width:100%;min-height:48px;border:1.5px solid transparent;border-radius:9999px;background:#00DF81;color:#032221;font:600 15px Outfit,sans-serif;padding:0 24px;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:10px;margin-top:8px;text-decoration:none;transition:transform .15s,background-color .18s,border-color .18s,box-shadow .18s}
+    .lbtn:hover{background:#00C974;transform:translateY(-1px)}
+    .lbtn:active{background:#00B368;transform:scale(.98)}
+    .lbtn:focus-visible{outline:none;box-shadow:0 0 0 2px #032221,0 0 0 4px #00DF81}
+    .lbtn.alt{background:rgba(255,255,255,.08);color:#fff;border:1.5px solid rgba(170,203,196,.4)}
+    .lbtn.alt:hover{background:rgba(255,255,255,.14);border-color:#00DF81}
+    .lbtn.alt:active{background:rgba(0,223,129,.18);transform:scale(.98)}
+    .ln{color:#2CC295;font-size:12px;text-decoration:none}
+    .sp{width:16px;height:16px;border-radius:50%;border:2px solid #032221;border-top-color:transparent;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .ck{stroke-dasharray:14;stroke-dashoffset:14;animation:draw .5s .1s ease forwards}
+    @keyframes draw{to{stroke-dashoffset:0}}
+    .demo{display:flex;gap:6px;align-items:center;margin-top:14px;font-size:12px;color:#AACBC4;flex-wrap:wrap}
+    .s2{border:1.5px solid rgba(170,203,196,.35);background:none;color:#fff;border-radius:9999px;min-height:36px;padding:0 16px;cursor:pointer;font:inherit;font-size:12px;font-weight:500;transition:transform .15s,background-color .18s,border-color .18s,box-shadow .18s}
+    .s2:hover:not(.on){background:rgba(255,255,255,.1);border-color:#00DF81}
+    .s2:active{transform:scale(.98)}
+    .s2.on{background:#00DF81;color:#032221;border-color:#00DF81;font-weight:600}
+    .s2.on:hover{background:#00C974;border-color:#00C974}
+    .s2:focus-visible{outline:none;box-shadow:0 0 0 2px #032221,0 0 0 4px #00DF81}
+    .lh2{color:#8FA9A4;font-size:12px;margin-top:12px}
+    @media(prefers-reduced-motion:reduce){*,.stg>*{animation:none!important;transition:none!important}.ck{stroke-dashoffset:0}}
+  </style>
+</head>
+<body>
+  <div class="app" id="appRoot" data-theme="light" style="width:100%;min-height:100vh;background:var(--bg);display:flex;flex-direction:column">
+    <div class="pad" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;padding-bottom:14px;background:#032221;color:#fff">
+      <div style="display:flex;gap:10px;align-items:center;font-weight:600;font-size:20px">
+        <div class="ic" style="background:#00DF81;color:#032221">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m8 9l5 5v7H8v-4m0 4H3v-7l5-5m1 1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17h-8m0-14v.01M17 7v.01M17 11v.01M17 15v.01"></path>
+          </svg>
+        </div>
+        RukunWarga
+      </div>
+      <div class="links">
+        <a href="#">Beranda</a>
+        <a href="#">Pengumuman</a>
+        <a href="#">Jadwal</a>
+        <a href="#">Kontak Penting</a>
+        <a href="#">Tata Tertib</a>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="themeBtn" class="b o" style="width:44px;padding:0;justify-content:center" type="button" aria-label="Ganti tema, sekarang Terang" title="Ganti tema (Terang)">
+          <svg id="themeSvg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path id="themePath" d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0m-5 0h1m8-9v1m8 8h1m-9 8v1M5.6 5.6l.7.7m12.1-.7l-.7.7m0 11.4l.7.7m-12.1-.7l-.7.7"></path>
+          </svg>
+        </button>
+        <button id="openLoginTop" class="b g" type="button">Masuk</button>
+      </div>
+    </div>
+
+    <div class="pad" style="background:linear-gradient(135deg,#032221 55%,#03624C);color:#fff;padding-top:clamp(40px,8vw,80px);padding-bottom:clamp(40px,8vw,80px);display:flex;flex-wrap:wrap;gap:40px;align-items:center">
+      <div class="stg" style="flex:1 1 320px;max-width:720px">
+        <div class="pill" style="background:#0B453A;color:#00DF81;display:inline-block">Portal Warga dan Dashboard Pengurus</div>
+        <h1 style="font-size:clamp(32px,6vw,54px);line-height:1.1;margin:20px 0;font-weight:600">Lingkungan <span style="color:#00DF81">tertib, transparan,</span> dan terhubung</h1>
+        <p style="font-size:clamp(16px,2.4vw,18px);line-height:1.6;color:#AACBC4;max-width:520px">Satu aplikasi untuk iuran, kas, surat, aduan, dan informasi RT. Warga memantau data rumahnya, pengurus bekerja lebih rapi.</p>
+        <div style="display:flex;gap:12px;margin-top:28px;flex-wrap:wrap">
+          <a class="b o" href="#">Lihat Pengumuman</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="pad" style="padding-top:56px;padding-bottom:40px">
+      <p style="color:var(--lk);font-weight:600;font-size:14px">LAYANAN WARGA</p>
+      <h2 style="font-size:clamp(26px,4vw,34px);margin:8px 0 28px;font-weight:600">Semua urusan RT dalam satu tempat</h2>
+      <div class="stg" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px">
+        <div class="card">
+          <div class="ic">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2l-2 2l-2-2l-2 2l-2-2zM9 7h6m-6 4h6m-2 4h2"></path>
+            </svg>
+          </div>
+          <h3 style="margin:16px 0 6px;font-size:18px">Iuran Saya</h3>
+          <p style="color:var(--mu);font-size:14px;line-height:1.5">Lihat tagihan dan riwayat pembayaran rumah sendiri.</p>
+        </div>
+        <div class="card">
+          <div class="ic">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm3 7l9 6l9-6"></path>
+            </svg>
+          </div>
+          <h3 style="margin:16px 0 6px;font-size:18px">Pengajuan Surat</h3>
+          <p style="color:var(--mu);font-size:14px;line-height:1.5">Ajukan surat pengantar dan pantau statusnya.</p>
+        </div>
+        <div class="card">
+          <div class="ic">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zm-6 4v3m0 3v.01"></path>
+            </svg>
+          </div>
+          <h3 style="margin:16px 0 6px;font-size:18px">Aduan</h3>
+          <p style="color:var(--mu);font-size:14px;line-height:1.5">Sampaikan keluhan lingkungan dengan lampiran foto.</p>
+        </div>
+        <div class="card">
+          <div class="ic">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm12-4v4M8 3v4m-4 4h16M8 15h2v2H8z"></path>
+            </svg>
+          </div>
+          <h3 style="margin:16px 0 6px;font-size:18px">Jadwal dan Kontak</h3>
+          <p style="color:var(--mu);font-size:14px;line-height:1.5">Kerja bakti, ronda, rapat, dan nomor darurat.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="pad stg" style="padding-bottom:56px;display:flex;flex-wrap:wrap;gap:24px">
+      <div class="card" style="flex:2 1 320px;min-width:0">
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+          <h3 style="font-size:22px">Pengumuman Terbaru</h3>
+          <a href="#" style="color:var(--lk);font-weight:600;min-height:44px;display:inline-flex;align-items:center">Lihat semua</a>
+        </div>
+        <table>
+          <tr><td><b>[Judul pengumuman]</b><br><span style="color:var(--mu);font-size:13px">[Ringkasan singkat]</span></td><td style="text-align:right;color:var(--mu)">[Tanggal]</td></tr>
+          <tr><td><b>[Judul pengumuman]</b><br><span style="color:var(--mu);font-size:13px">[Ringkasan singkat]</span></td><td style="text-align:right;color:var(--mu)">[Tanggal]</td></tr>
+          <tr><td><b>[Judul pengumuman]</b><br><span style="color:var(--mu);font-size:13px">[Ringkasan singkat]</span></td><td style="text-align:right;color:var(--mu)">[Tanggal]</td></tr>
+        </table>
+      </div>
+      <div class="card" style="flex:1 1 260px;background:#00DF81;border:0">
+        <h3 style="font-size:22px;color:#032221">Kontak Penting</h3>
+        <p style="margin:12px 0 20px;color:#032221;line-height:1.5">Ketua RT, keamanan, dan layanan darurat tersedia di satu halaman.</p>
+        <a class="b" href="#" style="background:#032221;color:#fff">Buka kontak</a>
+      </div>
+    </div>
+
+    <div class="pad ft" style="background:#032221;color:#AACBC4;padding-top:28px;padding-bottom:28px;font-size:14px;margin-top:auto">
+      <b style="color:#fff">RukunWarga</b>
+      <span>[Alamat lingkungan RT]</span>
+      <span>Jam layanan: [jam layanan]</span>
+    </div>
+  </div>
+  <div id="modalRoot"></div>
+
+  <script>
+    const THEME_PATHS = {
+      light: "M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0m-5 0h1m8-9v1m8 8h1m-9 8v1M5.6 5.6l.7.7m12.1-.7l-.7.7m0 11.4l.7.7m-12.1-.7l-.7.7",
+      dark: "M12 3h.393a7.5 7.5 0 0 0 7.92 12.446A9 9 0 1 1 12 2.992z",
+      amoled: "M12 3h.393a7.5 7.5 0 0 0 7.92 12.446A9 9 0 1 1 12 2.992zm5 1a2 2 0 0 0 2 2a2 2 0 0 0-2 2a2 2 0 0 0-2-2a2 2 0 0 0 2-2m2 7h2m-1-1v2"
+    };
+    const THEME_NAMES = { light: 'Terang', dark: 'Gelap', amoled: 'AMOLED' };
+    const NEXT_THEME = { light: 'dark', dark: 'amoled', amoled: 'light' };
+    const BG_MAP = { light: '#F1F7F6', dark: '#021B1A', amoled: '#000' };
+
+    const state = { theme: 'light', open: false, st: 'form', id: '', pw: '', err: '', left: 5, who: 'warga', shake: '' };
+
+    function applyTheme(next, btnEl) {
+      if (next === state.theme) return;
+      const app = document.getElementById('appRoot');
+      const doApply = () => {
+        state.theme = next;
+        app.setAttribute('data-theme', next);
+        document.documentElement.style.background = BG_MAP[next];
+        document.getElementById('themePath').setAttribute('d', THEME_PATHS[next]);
+        const tb = document.getElementById('themeBtn');
+        tb.setAttribute('aria-label', 'Ganti tema, sekarang ' + THEME_NAMES[next]);
+        tb.setAttribute('title', 'Ganti tema (' + THEME_NAMES[next] + ')');
+        try { localStorage.setItem('rw-theme', next); } catch (e) {}
+      };
+      const rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (document.startViewTransition && !rm && btnEl) {
+        const r = btnEl.getBoundingClientRect();
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const tr = document.startViewTransition(doApply);
+        tr.ready.then(() => {
+          const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+          document.documentElement.animate(
+            { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + R + 'px at ' + x + 'px ' + y + 'px)'] },
+            { duration: 650, easing: 'ease-in-out', pseudoElement: '::view-transition-new(root)' }
+          );
+        }).catch(() => {});
+      } else {
+        app.classList.add('sw');
+        doApply();
+        setTimeout(() => app.classList.remove('sw'), 500);
+      }
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderModal() {
+      const root = document.getElementById('modalRoot');
+      if (!state.open) { root.innerHTML = ''; return; }
+      const busy = state.st === 'checking';
+      const sForm = state.st === 'form' || state.st === 'checking';
+      const sOk = state.st === 'ok';
+      const sPick = state.st === 'pick';
+      const waLink = 'https://wa.me/?text=' + encodeURIComponent('Halo Pengurus, saya lupa kata sandi. Mohon reset.');
+      const okMsg = state.who === 'pengurus' ? 'Menyiapkan pilihan area kerja...' : 'Masuk berhasil.';
+
+      let body = '';
+      if (sForm) {
+        body = `
+          <h2 class="lh">Selamat datang kembali</h2>
+          <p class="lp">Masuk untuk melihat data rumah dan informasi RT.</p>
+          <label class="ll" for="lid">Blok / Kode Rumah, No. WhatsApp, atau username</label>
+          <input id="lid" class="lf" value="${esc(state.id)}" autocomplete="username" placeholder="Contoh: A-12">
+          <label class="ll" for="lpw">Kata sandi</label>
+          <input id="lpw" class="lf" type="password" value="${esc(state.pw)}" autocomplete="current-password">
+          <a class="ln" href="${waLink}" target="_blank" style="display:inline-block;margin-top:10px;min-height:24px">Lupa kata sandi? Minta reset ke Pengurus</a>
+          <p class="le" role="alert">${esc(state.err)}</p>
+          <button id="submitBtn" class="lbtn" type="button">${busy ? '<span class="sp"></span>Memeriksa...' : 'Masuk'}</button>
+          <div class="demo">
+            <span>Simulasi akun:</span>
+            <button type="button" class="s2 ${state.who === 'warga' ? 'on' : ''}" data-who="warga">Warga</button>
+            <button type="button" class="s2 ${state.who === 'pengurus' ? 'on' : ''}" data-who="pengurus">Pengurus</button>
+          </div>
+          <p class="lh2">Demo: kata sandi 'salah' akan ditolak. Salah 5 kali mengunci akun 15 menit.</p>
+        `;
+      } else if (sOk) {
+        body = `
+          <div style="text-align:center;padding:8px 0">
+            <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#00DF81" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" stroke-opacity=".3"></circle>
+              <path class="ck" d="m5 12l5 5L20 7" stroke-width="2"></path>
+            </svg>
+            <h2 class="lh" style="margin-top:10px">Terverifikasi</h2>
+            <p class="lp">${okMsg}</p>
+            ${state.who === 'warga' ? `<a class="lbtn" href="../portal-warga-mobile/PortalWargaMobile.html">Buka Portal Warga</a>` : ''}
+          </div>
+        `;
+      } else if (sPick) {
+        body = `
+          <h2 class="lh">Pilih area kerja</h2>
+          <p class="lp">Akun Pengurus bisa masuk ke dua area.</p>
+          <a class="lbtn" href="../dashboard-pengurus-mobile/DashboardPengurusMobile.html">Dashboard Pengelola</a>
+          <a class="lbtn alt" href="../portal-warga-mobile/PortalWargaMobile.html">Portal Warga</a>
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="lo" id="loOverlay">
+          <div class="lg ${state.shake}" role="dialog" aria-modal="true" aria-label="Masuk" id="lgCard">
+            <div class="lbr">
+              <span class="lm">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m8 9l5 5v7H8v-4m0 4H3v-7l5-5m1 1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17h-8m0-14v.01M17 7v.01M17 11v.01M17 15v.01"></path>
+                </svg>
+              </span>
+              RukunWarga
+              <button class="lx" id="closeBtn" aria-label="Tutup" type="button">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6L6 18M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+            ${body}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('loOverlay').addEventListener('click', closeModal);
+      document.getElementById('lgCard').addEventListener('click', (e) => e.stopPropagation());
+      document.getElementById('closeBtn').addEventListener('click', closeModal);
+      const lid = document.getElementById('lid');
+      const lpw = document.getElementById('lpw');
+      if (lid) lid.addEventListener('input', (e) => { state.id = e.target.value; });
+      if (lpw) lpw.addEventListener('input', (e) => { state.pw = e.target.value; });
+      const sub = document.getElementById('submitBtn');
+      if (sub) sub.addEventListener('click', submitForm);
+      root.querySelectorAll('[data-who]').forEach((btn) => {
+        btn.addEventListener('click', () => { state.who = btn.getAttribute('data-who'); renderModal(); });
+      });
+    }
+
+    function openModal() {
+      state.open = true; state.st = 'form'; state.err = '';
+      renderModal();
+    }
+    function closeModal() {
+      state.open = false; state.st = 'form'; state.pw = ''; state.err = ''; state.left = 5;
+      renderModal();
+    }
+    function submitForm() {
+      if (state.st !== 'form') return;
+      if (!state.id || !state.pw) { state.err = 'Isi ID dan kata sandi.'; renderModal(); return; }
+      state.st = 'checking'; state.err = ''; renderModal();
+      setTimeout(() => {
+        if (state.pw === 'salah') {
+          state.left = Math.max(state.left - 1, 0);
+          state.st = 'form'; state.pw = '';
+          state.err = state.left <= 0 ? 'Akun terkunci 15 menit. Minta reset ke Pengurus.' : 'ID atau kata sandi salah. Sisa percobaan ' + state.left + ' dari 5.';
+          state.shake = 'shk';
+          renderModal();
+          setTimeout(() => { state.shake = ''; renderModal(); }, 500);
+          return;
+        }
+        state.st = 'ok'; state.err = ''; renderModal();
+        if (state.who === 'pengurus') setTimeout(() => { state.st = 'pick'; renderModal(); }, 1400);
+      }, 1000);
+    }
+
+    document.getElementById('themeBtn').addEventListener('click', (e) => applyTheme(NEXT_THEME[state.theme], e.currentTarget));
+    document.getElementById('openLoginTop').addEventListener('click', openModal);
+  </script>
+</body>
+</html>

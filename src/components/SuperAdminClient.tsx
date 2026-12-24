@@ -1,0 +1,704 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import type { GoogleHealthReport } from "@/lib/google";
+import type { BackupManifestRecord, LicenseStatus } from "@/lib/types";
+
+export interface HealthPayload {
+  rtId: string;
+  mode: "local" | "google";
+  licenseStatus: LicenseStatus;
+  redisConfigured: boolean;
+  googleHealth: GoogleHealthReport;
+  namaRt: string;
+  schemaVersion: string;
+  expiredAt?: string;
+  graceUntil?: string;
+  initialBackups?: BackupManifestRecord[];
+}
+
+type SuperTab = "lisensi" | "google" | "backup" | "reset";
+
+export function SuperAdminClient({
+  initialHealth,
+}: {
+  initialHealth: HealthPayload;
+}) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const urlTab = searchParams.get("tab");
+  const validTab = (v: string | null): SuperTab =>
+    v === "google" || v === "backup" || v === "reset" ? v : "lisensi";
+
+  const [tab, setTab] = useState<SuperTab>(() => validTab(urlTab));
+  const [health, setHealth] = useState<HealthPayload>(initialHealth);
+  const [backups, setBackups] = useState<BackupManifestRecord[]>(
+    initialHealth.initialBackups || []
+  );
+  const [checking, setChecking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+
+  // Restore / Reset form state
+  const [restoreTargetId, setRestoreTargetId] = useState<string | null>(null);
+  const [restorePhrase, setRestorePhrase] = useState("");
+
+  const validBackups = backups.filter((b) => b.status === "valid");
+  const [resetBackupId, setResetBackupId] = useState<string>(
+    validBackups[0]?.id || ""
+  );
+  const [resetPermintaan, setResetPermintaan] = useState("");
+  const [resetPhrase, setResetPhrase] = useState("");
+
+  useEffect(() => {
+    setTab(validTab(urlTab));
+  }, [urlTab]);
+
+  useEffect(() => {
+    if (!resetBackupId && validBackups[0]?.id) {
+      setResetBackupId(validBackups[0].id);
+    }
+  }, [backups, resetBackupId, validBackups]);
+
+  function selectTab(next: SuperTab) {
+    setTab(next);
+    setMsg("");
+    setErr("");
+    router.replace(`${pathname}?tab=${next}`, { scroll: false });
+  }
+
+  async function recheckHealth() {
+    setChecking(true);
+    setMsg("");
+    setErr("");
+    try {
+      const res = await fetch("/api/super-admin/health");
+      const data = await res.json();
+      if (!res.ok) {
+        setErr(data.error || "Gagal memeriksa koneksi.");
+        return;
+      }
+      setHealth((prev) => ({ ...prev, ...(data as HealthPayload) }));
+      setMsg("Pemeriksaan koneksi Google selesai.");
+      router.refresh();
+    } catch {
+      setErr("Gagal menghubungi server.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  async function callPlatform(payload: Record<string, unknown>, okMsg: string) {
+    setBusy(true);
+    setMsg("");
+    setErr("");
+    try {
+      const res = await fetch("/api/super-admin/platform", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErr(json.error || "Gagal memproses operasi platform.");
+        return false;
+      }
+      setMsg(okMsg);
+      const reload = await fetch("/api/super-admin/platform");
+      if (reload.ok) {
+        const d = await reload.json();
+        const nextBackups: BackupManifestRecord[] = d.backups || [];
+        setBackups(nextBackups);
+        if (d.license) {
+          setHealth((prev) => ({
+            ...prev,
+            licenseStatus: d.license.status,
+            expiredAt: d.license.expiredAt,
+            graceUntil: d.license.graceUntil,
+          }));
+        }
+        const firstValid = nextBackups.find((b) => b.status === "valid");
+        if (firstValid) setResetBackupId(firstValid.id);
+      }
+      router.refresh();
+      return true;
+    } catch {
+      setErr("Gagal menghubungi server.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      {/* Header + Tab Navigation */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 10,
+        }}
+      >
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link
+            href="/super-admin"
+            className="rw-btn rw-btn-outline"
+            style={{ minHeight: 36, padding: "0 14px", fontSize: 13 }}
+          >
+            Ringkasan Sistem
+          </Link>
+          {(
+            [
+              ["lisensi", "Lisensi"],
+              ["google", "Koneksi Google"],
+              ["backup", `Backup & Restore (${backups.length})`],
+              ["reset", "Reset Data"],
+            ] as [SuperTab, string][]
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`rw-btn ${tab === key ? "rw-btn-primary" : "rw-btn-outline"}`}
+              style={{ minHeight: 36, padding: "0 16px", fontSize: 13 }}
+              onClick={() => selectTab(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Prominent Status Banner */}
+      {(msg || err) && (
+        <div
+          className="rw-card"
+          role="status"
+          style={{
+            background: err ? "var(--erb)" : "var(--okb)",
+            color: err ? "var(--ert)" : "var(--okt)",
+            borderColor: err ? "var(--erbd)" : "var(--bd)",
+          }}
+        >
+          {err || msg}
+        </div>
+      )}
+
+      {/* Summary Strip */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+          gap: 12,
+        }}
+      >
+        <div className="rw-card">
+          <div style={{ fontSize: 12, color: "var(--mu)" }}>Instalasi RT</div>
+          <div style={{ fontSize: 17, fontWeight: 600, marginTop: 4 }}>
+            {health.namaRt}
+          </div>
+          <div style={{ fontSize: 12, color: "var(--mu)", marginTop: 4 }}>
+            ID: {health.rtId} · Skema v{health.schemaVersion}
+          </div>
+        </div>
+
+        <div className="rw-card">
+          <div style={{ fontSize: 12, color: "var(--mu)" }}>Mode Penyimpanan</div>
+          <div style={{ fontSize: 17, fontWeight: 600, marginTop: 4 }}>
+            {health.mode === "google" ? "Google OAuth + Redis" : "Lokal (Simulasi)"}
+          </div>
+          <div style={{ marginTop: 6 }}>
+            <span
+              className={`rw-pill ${health.redisConfigured ? "rw-pill-ok" : "rw-pill-wr"}`}
+            >
+              {health.redisConfigured ? "Upstash Redis Siap" : "Redis Lokal (In-Memory)"}
+            </span>
+          </div>
+        </div>
+
+        <div className="rw-card">
+          <div style={{ fontSize: 12, color: "var(--mu)" }}>Status Lisensi</div>
+          <div style={{ fontSize: 17, fontWeight: 600, marginTop: 4, textTransform: "capitalize" }}>
+            {health.licenseStatus === "nonaktif_manual" ? "Baca Saja (Nonaktif)" : health.licenseStatus}
+          </div>
+          <div style={{ fontSize: 12, color: "var(--mu)", marginTop: 4 }}>
+            Berakhir: {health.expiredAt ? health.expiredAt.slice(0, 10) : "-"}
+          </div>
+        </div>
+      </div>
+
+      {/* TAB: LISENSI */}
+      {tab === "lisensi" && (
+        <section id="lisensi" className="rw-card">
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            <div>
+              <h2 style={{ fontSize: 18, fontWeight: 600 }}>
+                Lisensi &amp; Mode Baca Saja
+              </h2>
+              <p style={{ color: "var(--mu)", fontSize: 13, marginTop: 4 }}>
+                Status saat ini: <strong>{health.licenseStatus}</strong>
+                {health.expiredAt ? ` · Berakhir: ${health.expiredAt.slice(0, 10)}` : ""}
+                {health.graceUntil ? ` · Masa tenggang s.d. ${health.graceUntil.slice(0, 10)}` : ""}
+              </p>
+              <p style={{ color: "var(--mu)", fontSize: 12, marginTop: 6 }}>
+                Saat nonaktif/baca saja, pengurus dan warga hanya bisa melihat data — semua aksi tambah/ubah/hapus ditolak otomatis.
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                disabled={busy}
+                className="rw-btn rw-btn-primary"
+                style={{ minHeight: 36, padding: "0 16px", fontSize: 13 }}
+                onClick={() =>
+                  callPlatform(
+                    { action: "update_license", mode: "extend", duration_months: 12 },
+                    "Lisensi berhasil diperpanjang 12 bulan."
+                  )
+                }
+              >
+                Perpanjang 1 Tahun
+              </button>
+              {health.licenseStatus === "nonaktif_manual" ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="rw-btn rw-btn-outline"
+                  style={{ minHeight: 36, padding: "0 16px", fontSize: 13 }}
+                  onClick={() =>
+                    callPlatform(
+                      { action: "update_license", mode: "activate" },
+                      "Lisensi diaktifkan kembali."
+                    )
+                  }
+                >
+                  Aktifkan Kembali
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="rw-btn rw-btn-outline"
+                  style={{ minHeight: 36, padding: "0 16px", fontSize: 13, color: "var(--ert)" }}
+                  onClick={() =>
+                    callPlatform(
+                      { action: "update_license", mode: "deactivate" },
+                      "Aplikasi masuk mode baca saja (nonaktif manual)."
+                    )
+                  }
+                >
+                  Nonaktifkan (Baca Saja)
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* TAB: KONEKSI GOOGLE */}
+      {tab === "google" && (
+        <section id="google" className="rw-card">
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 10,
+              marginBottom: 14,
+            }}
+          >
+            <div>
+              <h2 style={{ fontSize: 18, fontWeight: 600 }}>
+                Pemeriksaan Koneksi Google
+              </h2>
+              <p style={{ color: "var(--mu)", fontSize: 13, marginTop: 2 }}>
+                Terakhir diperiksa:{" "}
+                {health.googleHealth.checkedAt.slice(0, 19).replace("T", " ")}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={recheckHealth}
+              disabled={checking}
+              className="rw-btn rw-btn-outline"
+              style={{ minHeight: 36, padding: "0 16px", fontSize: 13 }}
+            >
+              {checking ? "Memeriksa..." : "Periksa Koneksi"}
+            </button>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+              gap: 14,
+            }}
+          >
+            <div
+              style={{
+                border: "1px solid var(--bd2)",
+                borderRadius: 12,
+                padding: 14,
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <strong>Google Sheets</strong>
+                <span
+                  className={`rw-pill ${health.googleHealth.sheets.status === "gagal"
+                      ? "rw-pill-er"
+                      : health.googleHealth.sheets.status === "terhubung"
+                        ? "rw-pill-ok"
+                        : "rw-pill-wr"
+                    }`}
+                >
+                  {health.googleHealth.sheets.status}
+                </span>
+              </div>
+              <p style={{ color: "var(--mu)", fontSize: 13, marginTop: 8 }}>
+                {health.googleHealth.sheets.spreadsheetTitle ||
+                  health.googleHealth.sheets.error ||
+                  "-"}
+              </p>
+              {health.googleHealth.sheets.missingSheets.length > 0 && (
+                <p style={{ color: "var(--ert)", fontSize: 12, marginTop: 6 }}>
+                  Sheet kurang: {health.googleHealth.sheets.missingSheets.join(", ")}
+                </p>
+              )}
+            </div>
+
+            <div
+              style={{
+                border: "1px solid var(--bd2)",
+                borderRadius: 12,
+                padding: 14,
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <strong>Google Drive</strong>
+                <span
+                  className={`rw-pill ${health.googleHealth.drive.status === "gagal"
+                      ? "rw-pill-er"
+                      : health.googleHealth.drive.status === "terhubung"
+                        ? "rw-pill-ok"
+                        : "rw-pill-wr"
+                    }`}
+                >
+                  {health.googleHealth.drive.status}
+                </span>
+              </div>
+              <p style={{ color: "var(--mu)", fontSize: 13, marginTop: 8 }}>
+                {health.googleHealth.drive.rootFolderName ||
+                  health.googleHealth.drive.error ||
+                  "-"}
+              </p>
+              {health.googleHealth.drive.missingSubfolders.length > 0 && (
+                <p style={{ color: "var(--ert)", fontSize: 12, marginTop: 6 }}>
+                  Subfolder kurang: {health.googleHealth.drive.missingSubfolders.join(", ")}
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* TAB: BACKUP & RESTORE */}
+      {tab === "backup" && (
+        <section id="backup" className="rw-card">
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 10,
+              marginBottom: 12,
+            }}
+          >
+            <div>
+              <h2 style={{ fontSize: 18, fontWeight: 600 }}>
+                Backup &amp; Restore Data RT
+              </h2>
+              <p style={{ color: "var(--mu)", fontSize: 13, marginTop: 2 }}>
+                Cadangan tidak pernah berisi PIN/password asli atau secret. Restore otomatis membuat backup kondisi saat ini lebih dulu.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={busy}
+              className="rw-btn rw-btn-primary"
+              style={{ minHeight: 36, padding: "0 16px", fontSize: 13 }}
+              onClick={() =>
+                callPlatform(
+                  { action: "create_backup", catatan: "Backup manual Super Admin" },
+                  "Backup berhasil dibuat dan terverifikasi."
+                )
+              }
+            >
+              {busy ? "Memproses..." : "Jalankan Backup"}
+            </button>
+          </div>
+
+          {backups.length === 0 ? (
+            <p style={{ color: "var(--mu)", fontSize: 13 }}>
+              Belum ada cadangan tercatat. Klik &ldquo;Jalankan Backup&rdquo; untuk membuat cadangan pertama.
+            </p>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              {backups.map((b) => (
+                <div
+                  key={b.id}
+                  style={{
+                    padding: "12px 0",
+                    borderTop: "1px solid var(--bd2)",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 10,
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>
+                      {b.jenis} · {b.total_rows} baris{" "}
+                      <span
+                        className={`rw-pill ${b.status === "valid" ? "rw-pill-ok" : "rw-pill-er"}`}
+                        style={{ marginLeft: 6 }}
+                      >
+                        {b.status}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12, color: "var(--mu)" }}>
+                      {b.created_at.slice(0, 19).replace("T", " ")} · {b.catatan || b.id.slice(0, 8)}
+                    </div>
+                  </div>
+                  {b.status === "valid" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="rw-btn rw-btn-outline"
+                      style={{ minHeight: 32, padding: "0 14px", fontSize: 12 }}
+                      onClick={() => {
+                        setRestoreTargetId(b.id);
+                        setRestorePhrase("");
+                      }}
+                    >
+                      Pulihkan
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {restoreTargetId && (
+            <form
+              style={{
+                marginTop: 14,
+                padding: 14,
+                borderRadius: 12,
+                border: "1px solid var(--bd)",
+                background: "var(--soft)",
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+              }}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const ok = await callPlatform(
+                  {
+                    action: "restore_backup",
+                    backup_id: restoreTargetId,
+                    confirm_phrase: restorePhrase.trim(),
+                  },
+                  "Restore berhasil dijalankan (backup pra-restore telah dibuat)."
+                );
+                if (ok) {
+                  setRestoreTargetId(null);
+                  setRestorePhrase("");
+                }
+              }}
+            >
+              <strong style={{ fontSize: 13 }}>
+                Konfirmasi Restore Backup ({restoreTargetId.slice(0, 8)})
+              </strong>
+              <input
+                required
+                value={restorePhrase}
+                onChange={(e) => setRestorePhrase(e.target.value)}
+                placeholder='Ketik "PULIHKAN" untuk konfirmasi'
+                style={{
+                  minHeight: 38,
+                  padding: "0 12px",
+                  borderRadius: 10,
+                  border: "1px solid var(--bd)",
+                  background: "var(--bg)",
+                  color: "var(--tx)",
+                }}
+              />
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="submit" disabled={busy} className="rw-btn rw-btn-primary" style={{ minHeight: 34, padding: "0 14px", fontSize: 12 }}>
+                  Jalankan Restore
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRestoreTargetId(null)}
+                  className="rw-btn rw-btn-outline"
+                  style={{ minHeight: 34, padding: "0 14px", fontSize: 12 }}
+                >
+                  Batal
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+
+      {/* TAB: RESET DATA (FACTORY RESET) */}
+      {tab === "reset" && (
+        <section id="reset" className="rw-card">
+          <h2 style={{ fontSize: 18, fontWeight: 600, color: "var(--ert)" }}>
+            Reset Data Operasional (Factory Reset)
+          </h2>
+          <p style={{ color: "var(--mu)", fontSize: 13, marginTop: 4, lineHeight: 1.5 }}>
+            Menghapus seluruh data operasional RT (rumah, penghuni, iuran, kas, aset, layanan, info, dan akun warga) sambil membuat cadangan pra-reset otomatis. Wajib memilih backup terverifikasi dan menyertakan nomor surat permintaan resmi Pengurus RT.
+          </p>
+
+          {validBackups.length === 0 ? (
+            <div style={{ marginTop: 14, padding: 14, borderRadius: 12, background: "var(--wrb)", color: "var(--wrt)", fontSize: 13 }}>
+              <p style={{ marginBottom: 10 }}>
+                Belum ada backup terverifikasi. Buat backup terlebih dahulu sebelum Factory Reset dapat dijalankan.
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                className="rw-btn rw-btn-primary"
+                style={{ minHeight: 34, padding: "0 14px", fontSize: 12 }}
+                onClick={() =>
+                  callPlatform(
+                    { action: "create_backup", catatan: "Backup pra-Factory Reset" },
+                    "Backup terverifikasi berhasil dibuat."
+                  )
+                }
+              >
+                Buat Backup Terverifikasi Sekarang
+              </button>
+            </div>
+          ) : (
+            <form
+              style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 14, maxWidth: 480 }}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const ok = await callPlatform(
+                  {
+                    action: "factory_reset",
+                    backup_id: resetBackupId,
+                    permintaan_resmi: resetPermintaan.trim(),
+                    confirm_phrase: resetPhrase.trim(),
+                  },
+                  "Factory Reset selesai dijalankan dan tercatat."
+                );
+                if (ok) {
+                  setResetPermintaan("");
+                  setResetPhrase("");
+                }
+              }}
+            >
+              <label style={{ fontSize: 12 }}>
+                Backup Terverifikasi
+                <select
+                  value={resetBackupId}
+                  onChange={(e) => setResetBackupId(e.target.value)}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    minHeight: 38,
+                    marginTop: 4,
+                    padding: "0 10px",
+                    borderRadius: 10,
+                    border: "1px solid var(--bd)",
+                    background: "var(--bg)",
+                    color: "var(--tx)",
+                  }}
+                >
+                  {validBackups.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.jenis} · {b.created_at.slice(0, 19).replace("T", " ")} ({b.total_rows} baris)
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label style={{ fontSize: 12 }}>
+                Nomor / Tanggal Surat Permintaan Resmi Pengurus RT
+                <input
+                  required
+                  value={resetPermintaan}
+                  onChange={(e) => setResetPermintaan(e.target.value)}
+                  placeholder="Contoh: Surat Pengurus No. 012/RT05/XII/2026"
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    minHeight: 38,
+                    marginTop: 4,
+                    padding: "0 12px",
+                    borderRadius: 10,
+                    border: "1px solid var(--bd)",
+                    background: "var(--bg)",
+                    color: "var(--tx)",
+                  }}
+                />
+              </label>
+
+              <label style={{ fontSize: 12 }}>
+                Konfirmasi (ketik <code>HAPUS SEMUA DATA</code>)
+                <input
+                  required
+                  value={resetPhrase}
+                  onChange={(e) => setResetPhrase(e.target.value)}
+                  placeholder="HAPUS SEMUA DATA"
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    minHeight: 38,
+                    marginTop: 4,
+                    padding: "0 12px",
+                    borderRadius: 10,
+                    border: "1px solid var(--bd)",
+                    background: "var(--bg)",
+                    color: "var(--tx)",
+                  }}
+                />
+              </label>
+
+              <div>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="rw-btn"
+                  style={{ background: "var(--erb)", color: "var(--ert)" }}
+                >
+                  {busy ? "Memproses..." : "Jalankan Factory Reset"}
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
