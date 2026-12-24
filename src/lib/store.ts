@@ -2,6 +2,11 @@ import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import { getAppConfig } from "./config";
 import { getSheetsClient } from "./google";
+import {
+  cacheSessionRecord,
+  deleteCachedSessionRecord,
+  getCachedSessionRecord,
+} from "./redis";
 import type {
   AduanRecord,
   AduanStatusHistoryRecord,
@@ -1790,12 +1795,25 @@ class GoogleSheetsStore implements DataStore {
   }
 
   async findSessionById(sessionId: string): Promise<SessionRecord | null> {
+    const cached = await getCachedSessionRecord(sessionId);
+    if (cached) {
+      try {
+        return JSON.parse(cached) as SessionRecord;
+      } catch {
+        // Fall through to Google Sheets
+      }
+    }
     const rows = await this.readSheetRows("active_sessions");
     const found = rows.find((r, idx) => !this.isHeaderRow(r, idx) && r[0] === sessionId);
     return found ? this.mapSessionRow(found) : null;
   }
 
   async createSession(input: SessionRecord): Promise<void> {
+    const ttlSeconds = Math.max(
+      60,
+      Math.floor((Date.parse(input.expires_at) - Date.now()) / 1000)
+    );
+    await cacheSessionRecord(input.id, JSON.stringify(input), ttlSeconds);
     await this.appendSheetRow("active_sessions", [
       input.id,
       input.rt_id,
@@ -1828,6 +1846,7 @@ class GoogleSheetsStore implements DataStore {
   }
 
   async revokeSession(sessionId: string, revokedBy: string): Promise<void> {
+    await deleteCachedSessionRecord(sessionId);
     const rows = await this.readSheetRows("active_sessions");
     const rowIdx = rows.findIndex((r, idx) => !this.isHeaderRow(r, idx) && r[0] === sessionId);
     if (rowIdx === -1) return;

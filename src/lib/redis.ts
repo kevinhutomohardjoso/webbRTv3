@@ -152,3 +152,43 @@ export function resetLocalRedisForTest() {
   localRateLimits.clear();
   localIdempotency.clear();
 }
+
+export async function cacheSessionRecord(
+  sessionId: string,
+  recordJson: string,
+  ttlSeconds: number
+): Promise<void> {
+  const client = getRedisClient();
+  if (!client) return;
+  try {
+    await client.set(`sess:${sessionId}`, recordJson, { ex: Math.max(60, ttlSeconds) });
+  } catch {
+    // Non-fatal: Google Sheets remains source of truth
+  }
+}
+
+export async function getCachedSessionRecord(
+  sessionId: string
+): Promise<string | null> {
+  const client = getRedisClient();
+  if (!client) return null;
+  try {
+    const val = await client.get<string>(`sess:${sessionId}`);
+    if (!val) return null;
+    return typeof val === "string" ? val : JSON.stringify(val);
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteCachedSessionRecord(
+  sessionId: string
+): Promise<void> {
+  const client = getRedisClient();
+  if (!client) return;
+  try {
+    await client.del(`sess:${sessionId}`);
+  } catch {
+    // Non-fatal
+  }
+}
