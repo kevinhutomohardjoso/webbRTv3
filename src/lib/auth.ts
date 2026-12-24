@@ -57,29 +57,43 @@ export async function verifySessionJwt(
   }
 }
 
-export async function getCurrentSession(): Promise<SessionPayload | null> {
+export async function getSessionDiagnostic(): Promise<{
+  session: SessionPayload | null;
+  reason: string;
+}> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!token) return null;
+  if (!token) return { session: null, reason: "no_cookie" };
 
   const payload = await verifySessionJwt(token);
-  if (!payload) return null;
+  if (!payload) return { session: null, reason: "invalid_jwt" };
 
   const store = getDataStore();
   let active = await store.findSessionById(payload.sessionId);
   if (!active) {
-    // Handle brief Google Sheets propagation delay right after login
     await new Promise((r) => setTimeout(r, 300));
     active = await store.findSessionById(payload.sessionId);
   }
-  if (!active || !active.is_active || active.revoked_at) {
-    return null;
+  if (!active) {
+    const all = await store.listActiveSessions().catch(() => []);
+    return {
+      session: null,
+      reason: `not_in_store (activeCount=${all.length}, sid=${payload.sessionId.slice(0, 8)})`,
+    };
+  }
+  if (!active.is_active || active.revoked_at) {
+    return { session: null, reason: `inactive_or_revoked (is_active=${active.is_active}, revoked=${active.revoked_at})` };
   }
   if (Date.parse(active.expires_at) <= Date.now()) {
-    return null;
+    return { session: null, reason: `expired (${active.expires_at})` };
   }
 
-  return payload;
+  return { session: payload, reason: "ok" };
+}
+
+export async function getCurrentSession(): Promise<SessionPayload | null> {
+  const { session } = await getSessionDiagnostic();
+  return session;
 }
 
 export async function setSessionCookie(jwt: string) {
