@@ -78,7 +78,7 @@ export async function getSessionDiagnostic(): Promise<{
     const all = await store.listActiveSessions().catch(() => []);
     return {
       session: null,
-      reason: `not_in_store (activeCount=${all.length}, sid=${payload.sessionId.slice(0, 8)})`,
+      reason: `not_in_store (activeCount=${all.length}, cookieSid=${payload.sessionId.slice(0, 8)}, storeSid=${all[0]?.id?.slice(0, 8) || "none"}, storeRole=${all[0]?.role || "none"})`,
     };
   }
   if (!active.is_active || active.revoked_at) {
