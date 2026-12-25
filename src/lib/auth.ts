@@ -59,7 +59,7 @@ export async function verifySessionJwt(
 }
 
 export async function getSessionDiagnostic(
-  preferredScope: "user" | "super_admin" | "any" = "any"
+  preferredScope: "user" | "super_admin" | "staff" | "any" = "any"
 ): Promise<{
   session: SessionPayload | null;
   reason: string;
@@ -67,47 +67,67 @@ export async function getSessionDiagnostic(
   const cookieStore = await cookies();
   const userToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const saToken = cookieStore.get(SUPER_ADMIN_COOKIE_NAME)?.value;
+
+  const validateToken = async (
+    token: string | undefined
+  ): Promise<{ session: SessionPayload | null; reason: string }> => {
+    if (!token) return { session: null, reason: "no_cookie" };
+
+    const payload = await verifySessionJwt(token);
+    if (!payload) return { session: null, reason: "invalid_jwt" };
+
+    const store = getDataStore();
+    let active = null;
+    try {
+      active = await store.findSessionById(payload.sessionId);
+      if (!active) {
+        await new Promise((r) => setTimeout(r, 300));
+        active = await store.findSessionById(payload.sessionId);
+      }
+    } catch {
+      return { session: null, reason: "store_unavailable" };
+    }
+    if (!active) {
+      const all = await store.listActiveSessions().catch(() => []);
+      return {
+        session: null,
+        reason: `not_in_store (activeCount=${all.length}, cookieSid=${payload.sessionId.slice(0, 8)}, storeSid=${all[0]?.id?.slice(0, 8) || "none"}, storeRole=${all[0]?.role || "none"})`,
+      };
+    }
+    if (!active.is_active || active.revoked_at) {
+      return {
+        session: null,
+        reason: `inactive_or_revoked (is_active=${active.is_active}, revoked=${active.revoked_at})`,
+      };
+    }
+    if (Date.parse(active.expires_at) <= Date.now()) {
+      return { session: null, reason: `expired (${active.expires_at})` };
+    }
+
+    return { session: payload, reason: "ok" };
+  };
+
+  if (preferredScope === "staff") {
+    if (userToken) {
+      const res = await validateToken(userToken);
+      if (res.session && res.session.role !== "warga") {
+        return res;
+      }
+    }
+    return validateToken(saToken || userToken);
+  }
+
   const token =
     preferredScope === "super_admin"
       ? saToken || userToken
       : preferredScope === "user"
       ? userToken
       : userToken || saToken;
-  if (!token) return { session: null, reason: "no_cookie" };
-
-  const payload = await verifySessionJwt(token);
-  if (!payload) return { session: null, reason: "invalid_jwt" };
-
-  const store = getDataStore();
-  let active = null;
-  try {
-    active = await store.findSessionById(payload.sessionId);
-    if (!active) {
-      await new Promise((r) => setTimeout(r, 300));
-      active = await store.findSessionById(payload.sessionId);
-    }
-  } catch {
-    return { session: null, reason: "store_unavailable" };
-  }
-  if (!active) {
-    const all = await store.listActiveSessions().catch(() => []);
-    return {
-      session: null,
-      reason: `not_in_store (activeCount=${all.length}, cookieSid=${payload.sessionId.slice(0, 8)}, storeSid=${all[0]?.id?.slice(0, 8) || "none"}, storeRole=${all[0]?.role || "none"})`,
-    };
-  }
-  if (!active.is_active || active.revoked_at) {
-    return { session: null, reason: `inactive_or_revoked (is_active=${active.is_active}, revoked=${active.revoked_at})` };
-  }
-  if (Date.parse(active.expires_at) <= Date.now()) {
-    return { session: null, reason: `expired (${active.expires_at})` };
-  }
-
-  return { session: payload, reason: "ok" };
+  return validateToken(token);
 }
 
 export async function getCurrentSession(
-  preferredScope: "user" | "super_admin" | "any" = "any"
+  preferredScope: "user" | "super_admin" | "staff" | "any" = "any"
 ): Promise<SessionPayload | null> {
   const { session } = await getSessionDiagnostic(preferredScope);
   return session;

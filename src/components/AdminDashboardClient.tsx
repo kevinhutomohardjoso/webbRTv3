@@ -43,11 +43,13 @@ export function AdminDashboardClient({
     nama: string;
     rumah_id: string;
     tempCredential: string;
+    err?: string;
   } | null>(null);
   const [credModal, setCredModal] = useState<{
     userId: string;
     nama: string;
     tempCredential: string;
+    err?: string;
   } | null>(null);
 
   async function refreshData() {
@@ -140,7 +142,7 @@ export function AdminDashboardClient({
                   tempCredential: wPass,
                 }),
               });
-              const data = await res.json();
+              const data = await res.json().catch(() => ({}));
               if (!res.ok) {
                 setError(data.error || "Gagal membuat akun warga.");
               } else {
@@ -227,6 +229,9 @@ export function AdminDashboardClient({
               </button>
             </div>
           )}
+          <p className="mu" style={{ fontSize: 11 }}>
+            PIN / Sandi minimal 6 karakter dan wajib kombinasi huruf, angka, dan simbol (contoh: <code>2801ac*</code>).
+          </p>
         </form>
         <div
           style={{
@@ -483,13 +488,30 @@ export function AdminDashboardClient({
             onSubmit={async (e) => {
               e.preventDefault();
               if (!credModal.tempCredential.trim()) return;
-              const target = credModal;
-              setCredModal(null);
-              await handleAction(
-                target.userId,
-                "reset_credential",
-                target.tempCredential.trim()
-              );
+              setBusyId(credModal.userId);
+              setCredModal((prev) => (prev ? { ...prev, err: "" } : null));
+              try {
+                const res = await fetch("/api/admin/sessions", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    action: "reset_credential",
+                    targetUserId: credModal.userId,
+                    tempCredential: credModal.tempCredential.trim(),
+                  }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                  setCredModal((prev) => (prev ? { ...prev, err: data.error || "Gagal menyimpan PIN." } : null));
+                } else {
+                  setCredModal(null);
+                  setMessage(data.message || "PIN sementara disimpan.");
+                }
+              } catch {
+                setCredModal((prev) => (prev ? { ...prev, err: "Gagal menghubungi server." } : null));
+              } finally {
+                setBusyId(null);
+              }
             }}
           >
             <h2 style={{ fontSize: 18, fontWeight: 600 }}>
@@ -498,6 +520,11 @@ export function AdminDashboardClient({
             <p className="mu" style={{ fontSize: 12, marginTop: 6 }}>
               Masukkan PIN / kata sandi sementara (kombinasi huruf, angka, karakter khusus, contoh: 2801ac*).
             </p>
+            {credModal.err && (
+              <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: 8, background: "var(--erb)", color: "var(--ert)", fontSize: 12 }}>
+                {credModal.err}
+              </div>
+            )}
             <input
               required
               value={credModal.tempCredential}
@@ -537,10 +564,10 @@ export function AdminDashboardClient({
             onSubmit={async (e) => {
               e.preventDefault();
               const target = editModal;
-              setEditModal(null);
               setBusyId(target.userId);
               setMessage("");
               setError("");
+              setEditModal((prev) => (prev ? { ...prev, err: "" } : null));
               try {
                 const res = await fetch("/api/admin/sessions", {
                   method: "POST",
@@ -554,21 +581,33 @@ export function AdminDashboardClient({
                     tempCredential: target.tempCredential.trim() || undefined,
                   }),
                 });
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
                 if (!res.ok) {
-                  setError(data.error || "Gagal memperbarui akun.");
+                  setEditModal((prev) => (prev ? { ...prev, err: data.error || "Gagal memperbarui akun." } : null));
                 } else {
+                  setEditModal(null);
                   setMessage(data.message || "Akun diperbarui.");
-                  await refreshData();
+                  setUsers((prev) =>
+                    prev.map((u) =>
+                      u.id === target.userId
+                        ? { ...u, username: target.username.trim(), nama: target.nama.trim() }
+                        : u
+                    )
+                  );
                 }
               } catch {
-                setError("Gagal menghubungi server.");
+                setEditModal((prev) => (prev ? { ...prev, err: "Gagal menghubungi server." } : null));
               } finally {
                 setBusyId(null);
               }
             }}
           >
             <h2 style={{ fontSize: 18, fontWeight: 600 }}>Edit ID Login &amp; Sandi</h2>
+            {editModal.err && (
+              <div style={{ padding: "8px 10px", borderRadius: 8, background: "var(--erb)", color: "var(--ert)", fontSize: 12 }}>
+                {editModal.err}
+              </div>
+            )}
             <label style={{ fontSize: 12 }}>
               ID Login (Username / No. WA)
               <input

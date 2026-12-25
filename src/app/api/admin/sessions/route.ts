@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { getCurrentSession, hashCredential } from "@/lib/auth";
+import { getAppConfig } from "@/lib/config";
 import { validateUserCredential } from "@/lib/credential-policy";
 import {
   canManagePengurusAccounts,
@@ -14,7 +15,7 @@ import { getDataStore } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("staff");
   if (
     !session ||
     session.mustChangeCredential ||
@@ -23,34 +24,41 @@ export async function GET() {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
   }
 
-  const store = getDataStore();
-  const [sessions, users, logs] = await Promise.all([
-    store.listActiveSessions(),
-    store.listUsers(),
-    store.listLogs(40),
-  ]);
+  try {
+    const store = getDataStore();
+    const [sessions, users, logs] = await Promise.all([
+      store.listActiveSessions().catch(() => []),
+      store.listUsers().catch(() => []),
+      store.listLogs(40).catch(() => []),
+    ]);
 
-  const safeUsers = users.map((u) => ({
-    id: u.id,
-    username: u.username,
-    nama: u.nama,
-    role: u.role,
-    rumah_id: u.rumah_id,
-    is_active: u.is_active,
-    locked_until: u.locked_until,
-    last_login_at: u.last_login_at,
-    has_active_session: sessions.some((s) => s.user_id === u.id),
-  }));
+    const safeUsers = users.map((u) => ({
+      id: u.id,
+      username: u.username,
+      nama: u.nama,
+      role: u.role,
+      rumah_id: u.rumah_id,
+      is_active: u.is_active,
+      locked_until: u.locked_until,
+      last_login_at: u.last_login_at,
+      has_active_session: sessions.some((s) => s.user_id === u.id),
+    }));
 
-  return NextResponse.json({
-    users: safeUsers,
-    sessions,
-    logs,
-  });
+    return NextResponse.json({
+      users: safeUsers,
+      sessions,
+      logs,
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Gagal memuat data akun." },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("staff");
   if (
     !session ||
     session.mustChangeCredential ||
@@ -82,9 +90,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const rtId = getAppConfig().rtId;
   const store = getDataStore();
   const { ipAddress } = getClientMeta(req);
 
+  try {
   if (body.action === "create_warga_account") {
     if (!canManageWargaAccounts(session.role)) {
       return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
@@ -124,7 +134,7 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = await hashCredential(tempCredential);
     const created = await store.createUser({
-      rt_id: session.rtId,
+      rt_id: rtId,
       username,
       nama,
       password_hash: passwordHash,
@@ -140,7 +150,7 @@ export async function POST(req: NextRequest) {
     });
 
     await store.appendLog({
-      rt_id: session.rtId,
+      rt_id: rtId,
       actor_user_id: session.userId,
       actor_role: session.role,
       action: "CREATE_WARGA_ACCOUNT",
@@ -353,4 +363,15 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ error: "Aksi tidak dikenal." }, { status: 400 });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Terjadi kesalahan saat memproses akun.",
+      },
+      { status: 500 }
+    );
+  }
 }
