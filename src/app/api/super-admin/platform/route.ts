@@ -14,7 +14,7 @@ import type { Role } from "@/lib/types";
 import { normalizeWa } from "@/lib/warga-csv";
 
 export async function GET() {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("super_admin");
   if (!session || !canAccessPlatformPanel(session.role)) {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
   }
@@ -61,7 +61,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("super_admin");
   if (!session || !canAccessPlatformPanel(session.role)) {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
   }
@@ -343,6 +343,84 @@ export async function POST(req: NextRequest) {
         entity_type: "users",
         entity_id: target.id,
         summary: `${nextActive ? "Mengaktifkan" : "Menonaktifkan"} akun ${target.username}.`,
+        request_id: randomUUID(),
+        ip_address: ipAddress,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "edit_pengurus") {
+      const userId = String(body.user_id || "").trim();
+      const target = await store.findUserById(userId);
+      if (!target || !isPengurusRole(target.role)) {
+        return NextResponse.json({ error: "Akun pengurus tidak ditemukan." }, { status: 404 });
+      }
+      const nama = String(body.nama || target.nama).trim();
+      const username = String(body.username || target.username).trim();
+      const role = String(body.role || target.role) as Role;
+      const newPassword = String(body.password || "").trim();
+
+      if (!nama || !username || !isPengurusRole(role)) {
+        return NextResponse.json({ error: "Nama, username, dan jabatan wajib valid." }, { status: 400 });
+      }
+
+      if (username.toLowerCase() !== target.username.toLowerCase()) {
+        const dup = await store.findUserByIdentifier(username);
+        if (dup && dup.id !== target.id) {
+          return NextResponse.json({ error: `Username "${username}" sudah digunakan.` }, { status: 409 });
+        }
+      }
+
+      const patch: Parameters<typeof store.updateUser>[1] = {
+        nama,
+        username,
+        role,
+        updated_by: session.userId,
+      };
+
+      if (newPassword) {
+        const check = validateUserCredential(newPassword);
+        if (!check.valid) {
+          return NextResponse.json(
+            { error: check.error || "PIN / kata sandi tidak memenuhi syarat." },
+            { status: 400 }
+          );
+        }
+        patch.password_hash = await hashCredential(newPassword);
+        patch.must_change_credential = true;
+      }
+
+      await store.updateUser(target.id, patch);
+      await store.appendLog({
+        rt_id: session.rtId,
+        actor_user_id: session.userId,
+        actor_role: session.role,
+        action: "EDIT_PENGURUS",
+        entity_type: "users",
+        entity_id: target.id,
+        summary: `Memperbarui akun pengurus ${nama} (${username} · ${role})${newPassword ? " + reset sandi" : ""}.`,
+        request_id: randomUUID(),
+        ip_address: ipAddress,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "delete_pengurus") {
+      const userId = String(body.user_id || "").trim();
+      const target = await store.findUserById(userId);
+      if (!target || !isPengurusRole(target.role)) {
+        return NextResponse.json({ error: "Akun pengurus tidak ditemukan." }, { status: 404 });
+      }
+      await store.revokeUserSessions(target.id, session.userId);
+      await store.deleteUser(target.id);
+      await store.appendLog({
+        rt_id: session.rtId,
+        actor_user_id: session.userId,
+        actor_role: session.role,
+        action: "DELETE_PENGURUS",
+        entity_type: "users",
+        entity_id: target.id,
+        summary: `Menghapus akun pengurus ${target.nama} (${target.username}).`,
         request_id: randomUUID(),
         ip_address: ipAddress,
       });

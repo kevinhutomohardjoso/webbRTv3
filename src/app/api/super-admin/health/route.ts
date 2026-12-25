@@ -6,7 +6,7 @@ import { canAccessPlatformPanel } from "@/lib/rbac";
 import { getDataStore } from "@/lib/store";
 
 export async function GET() {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("super_admin");
   if (!session || !canAccessPlatformPanel(session.role)) {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
   }

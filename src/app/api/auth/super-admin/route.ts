@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME, loginSuperAdmin } from "@/lib/auth";
+import { SUPER_ADMIN_COOKIE_NAME, loginSuperAdmin } from "@/lib/auth";
 import { getAppConfig } from "@/lib/config";
 import { getClientMeta } from "@/lib/request";
 
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
         role: result.session.role,
       },
     });
-    res.cookies.set(SESSION_COOKIE_NAME, result.jwt, {
+    res.cookies.set(SUPER_ADMIN_COOKIE_NAME, result.jwt, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",

@@ -1,11 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { clearSessionCookie, getCurrentSession } from "@/lib/auth";
+import {
+  SESSION_COOKIE_NAME,
+  SUPER_ADMIN_COOKIE_NAME,
+  clearSessionCookie,
+  getCurrentSession,
+} from "@/lib/auth";
 import { getClientMeta } from "@/lib/request";
 import { getDataStore } from "@/lib/store";
 
 export async function POST(req: NextRequest) {
-  const session = await getCurrentSession();
+  const referer = req.headers.get("referer") || "";
+  const isSuperAdminOrigin = referer.includes("/super-admin");
+  const scope = isSuperAdminOrigin ? "super_admin" : "user";
+  const cookieName = isSuperAdminOrigin
+    ? SUPER_ADMIN_COOKIE_NAME
+    : SESSION_COOKIE_NAME;
+
+  const session = await getCurrentSession(scope);
   if (session) {
     const store = getDataStore();
     const { ipAddress } = getClientMeta(req);
@@ -22,6 +34,6 @@ export async function POST(req: NextRequest) {
       ip_address: ipAddress,
     });
   }
-  await clearSessionCookie();
+  await clearSessionCookie(cookieName);
   return NextResponse.json({ ok: true });
 }

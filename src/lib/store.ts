@@ -60,6 +60,7 @@ export interface DataStore {
     input: Omit<UserRecord, "id" | "created_at" | "updated_at">
   ): Promise<UserRecord>;
   updateUser(userId: string, patch: Partial<UserRecord>): Promise<UserRecord>;
+  deleteUser(userId: string): Promise<boolean>;
   listActiveSessions(userId?: string): Promise<SessionRecord[]>;
   findSessionById(sessionId: string): Promise<SessionRecord | null>;
   createSession(input: SessionRecord): Promise<void>;
@@ -963,6 +964,12 @@ class LocalDemoStore implements DataStore {
     return this.users[idx];
   }
 
+  async deleteUser(userId: string): Promise<boolean> {
+    const before = this.users.length;
+    this.users = this.users.filter((u) => u.id !== userId);
+    return this.users.length < before;
+  }
+
   async listActiveSessions(userId?: string): Promise<SessionRecord[]> {
     const now = Date.now();
     return this.sessions.filter(
@@ -1766,6 +1773,10 @@ class GoogleSheetsStore implements DataStore {
       },
     });
     return updated;
+  }
+
+  async deleteUser(userId: string): Promise<boolean> {
+    return this.deleteSheetRowById("users", userId);
   }
 
   private mapSessionRow(r: string[]): SessionRecord {

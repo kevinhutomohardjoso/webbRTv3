@@ -9,6 +9,7 @@ import { getDataStore } from "./store";
 import type { SessionPayload } from "./types";
 
 export const SESSION_COOKIE_NAME = "rw_session";
+export const SUPER_ADMIN_COOKIE_NAME = "rw_sa_session";
 
 function getSecretKey(): Uint8Array {
   const cfg = getAppConfig();
@@ -57,12 +58,21 @@ export async function verifySessionJwt(
   }
 }
 
-export async function getSessionDiagnostic(): Promise<{
+export async function getSessionDiagnostic(
+  preferredScope: "user" | "super_admin" | "any" = "any"
+): Promise<{
   session: SessionPayload | null;
   reason: string;
 }> {
   const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const userToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const saToken = cookieStore.get(SUPER_ADMIN_COOKIE_NAME)?.value;
+  const token =
+    preferredScope === "super_admin"
+      ? saToken || userToken
+      : preferredScope === "user"
+      ? userToken
+      : userToken || saToken;
   if (!token) return { session: null, reason: "no_cookie" };
 
   const payload = await verifySessionJwt(token);
@@ -91,15 +101,20 @@ export async function getSessionDiagnostic(): Promise<{
   return { session: payload, reason: "ok" };
 }
 
-export async function getCurrentSession(): Promise<SessionPayload | null> {
-  const { session } = await getSessionDiagnostic();
+export async function getCurrentSession(
+  preferredScope: "user" | "super_admin" | "any" = "any"
+): Promise<SessionPayload | null> {
+  const { session } = await getSessionDiagnostic(preferredScope);
   return session;
 }
 
-export async function setSessionCookie(jwt: string) {
+export async function setSessionCookie(
+  jwt: string,
+  cookieName: string = SESSION_COOKIE_NAME
+) {
   const cfg = getAppConfig();
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE_NAME, jwt, {
+  cookieStore.set(cookieName, jwt, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -108,9 +123,11 @@ export async function setSessionCookie(jwt: string) {
   });
 }
 
-export async function clearSessionCookie() {
+export async function clearSessionCookie(
+  cookieName: string = SESSION_COOKIE_NAME
+) {
   const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE_NAME);
+  cookieStore.delete(cookieName);
 }
 
 export async function loginWargaOrPengurus(params: {

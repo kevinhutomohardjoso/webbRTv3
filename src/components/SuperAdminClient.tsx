@@ -84,6 +84,15 @@ export function SuperAdminClient({
   const [pUser, setPUser] = useState("");
   const [pRole, setPRole] = useState<"ketua_rt" | "bendahara" | "sekretaris" | "pengurus">("ketua_rt");
   const [pPass, setPPass] = useState("");
+  const [issuedCreds, setIssuedCreds] = useState<Record<string, string>>({});
+  const [editModal, setEditModal] = useState<{
+    id: string;
+    nama: string;
+    username: string;
+    role: "ketua_rt" | "bendahara" | "sekretaris" | "pengurus";
+    password: string;
+  } | null>(null);
+  const [deletePengurusTarget, setDeletePengurusTarget] = useState<PengurusSummary | null>(null);
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -375,17 +384,20 @@ export function SuperAdminClient({
             style={{ display: "flex", flexDirection: "column", gap: 12 }}
             onSubmit={async (e) => {
               e.preventDefault();
+              const createdUsername = pUser.trim();
+              const createdPass = pPass.trim();
               const ok = await callPlatform(
                 {
                   action: "create_pengurus",
                   nama: pNama,
-                  username: pUser,
+                  username: createdUsername,
                   role: pRole,
-                  password: pPass,
+                  password: createdPass,
                 },
-                `Akun pengurus ${pNama} berhasil dibuat.`
+                `Akun pengurus ${pNama} (${createdUsername}) berhasil dibuat. Sandi aktif sementara: ${createdPass}`
               );
               if (ok) {
+                setIssuedCreds((prev) => ({ ...prev, [createdUsername]: createdPass }));
                 setPNama("");
                 setPUser("");
                 setPPass("");
@@ -484,29 +496,190 @@ export function SuperAdminClient({
                         </span>
                       </div>
                       <div className="mu" style={{ fontSize: 12 }}>
-                        Username: <code>{u.username}</code>
-                        {u.must_change_credential ? " · Wajib ganti sandi saat login pertama" : ""}
+                        Username: <code>{u.username}</code> · Sandi:{" "}
+                        {issuedCreds[u.username] ? (
+                          <code style={{ color: "var(--okt)", fontWeight: 600 }}>
+                            {issuedCreds[u.username]}
+                          </code>
+                        ) : (
+                          <span>
+                            {u.must_change_credential
+                              ? "Sandi sementara (terenkripsi — klik Edit untuk atur ulang)"
+                              : "Sudah diganti pengguna (terenkripsi)"}
+                          </span>
+                        )}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      className="rw-btn rw-btn-outline"
-                      style={{ minHeight: 30, padding: "0 12px", fontSize: 12 }}
-                      onClick={() =>
-                        callPlatform(
-                          { action: "toggle_user_active", user_id: u.id },
-                          `Status akun ${u.username} diperbarui.`
-                        )
-                      }
-                    >
-                      {u.is_active ? "Nonaktifkan" : "Aktifkan"}
-                    </button>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="rw-btn rw-btn-outline"
+                        style={{ minHeight: 30, padding: "0 12px", fontSize: 12 }}
+                        onClick={() =>
+                          setEditModal({
+                            id: u.id,
+                            nama: u.nama,
+                            username: u.username,
+                            role: (u.role as "ketua_rt" | "bendahara" | "sekretaris" | "pengurus") || "pengurus",
+                            password: "",
+                          })
+                        }
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="rw-btn rw-btn-outline"
+                        style={{ minHeight: 30, padding: "0 12px", fontSize: 12 }}
+                        onClick={() =>
+                          callPlatform(
+                            { action: "toggle_user_active", user_id: u.id },
+                            `Status akun ${u.username} diperbarui.`
+                          )
+                        }
+                      >
+                        {u.is_active ? "Nonaktifkan" : "Aktifkan"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="rw-btn rw-btn-outline"
+                        style={{ minHeight: 30, padding: "0 12px", fontSize: 12, color: "var(--ert)", borderColor: "var(--erbd)" }}
+                        onClick={() => setDeletePengurusTarget(u)}
+                      >
+                        Hapus
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
             )}
           </section>
+
+          {editModal && (
+            <div className="rw-login-overlay" onClick={() => setEditModal(null)}>
+              <form
+                className="rw-card"
+                style={{ width: "100%", maxWidth: 440, display: "flex", flexDirection: "column", gap: 12 }}
+                onClick={(e) => e.stopPropagation()}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const target = editModal;
+                  setEditModal(null);
+                  const ok = await callPlatform(
+                    {
+                      action: "edit_pengurus",
+                      user_id: target.id,
+                      nama: target.nama,
+                      username: target.username,
+                      role: target.role,
+                      password: target.password.trim() || undefined,
+                    },
+                    target.password.trim()
+                      ? `Akun ${target.username} diperbarui. Sandi baru: ${target.password.trim()}`
+                      : `Akun ${target.username} diperbarui.`
+                  );
+                  if (ok && target.password.trim()) {
+                    setIssuedCreds((prev) => ({
+                      ...prev,
+                      [target.username.trim()]: target.password.trim(),
+                    }));
+                  }
+                }}
+              >
+                <h2 style={{ fontSize: 18, fontWeight: 600 }}>Edit Akun Pengurus</h2>
+                <label style={{ fontSize: 12 }}>
+                  Nama Lengkap
+                  <input
+                    required
+                    value={editModal.nama}
+                    onChange={(e) => setEditModal({ ...editModal, nama: e.target.value })}
+                    style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                  />
+                </label>
+                <label style={{ fontSize: 12 }}>
+                  Username
+                  <input
+                    required
+                    value={editModal.username}
+                    onChange={(e) => setEditModal({ ...editModal, username: e.target.value })}
+                    style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                  />
+                </label>
+                <label style={{ fontSize: 12 }}>
+                  Jabatan
+                  <select
+                    value={editModal.role}
+                    onChange={(e) => setEditModal({ ...editModal, role: e.target.value as typeof editModal.role })}
+                    style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 10px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                  >
+                    <option value="ketua_rt">Ketua RT</option>
+                    <option value="bendahara">Bendahara</option>
+                    <option value="sekretaris">Sekretaris</option>
+                    <option value="pengurus">Pengurus RT</option>
+                  </select>
+                </label>
+                <label style={{ fontSize: 12 }}>
+                  Ganti PIN / Sandi Baru (kosongkan jika tidak diubah)
+                  <input
+                    value={editModal.password}
+                    onChange={(e) => setEditModal({ ...editModal, password: e.target.value })}
+                    placeholder="Contoh: 2801ac*"
+                    style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                  />
+                </label>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                  <button type="button" className="rw-btn rw-btn-outline" onClick={() => setEditModal(null)}>
+                    Batal
+                  </button>
+                  <button type="submit" disabled={busy} className="rw-btn rw-btn-primary">
+                    Simpan Perubahan
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {deletePengurusTarget && (
+            <div className="rw-login-overlay" onClick={() => setDeletePengurusTarget(null)}>
+              <div
+                className="rw-card"
+                role="alertdialog"
+                style={{ width: "100%", maxWidth: 400 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h2 style={{ fontSize: 18, fontWeight: 600 }}>
+                  Hapus akun {deletePengurusTarget.nama}?
+                </h2>
+                <p className="mu" style={{ fontSize: 13, marginTop: 8 }}>
+                  Akun <code>{deletePengurusTarget.username}</code> dan seluruh sesi loginnya akan dihapus permanen.
+                </p>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+                  <button type="button" className="rw-btn rw-btn-outline" onClick={() => setDeletePengurusTarget(null)}>
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="rw-btn"
+                    style={{ background: "var(--erb)", color: "var(--ert)" }}
+                    onClick={async () => {
+                      const target = deletePengurusTarget;
+                      setDeletePengurusTarget(null);
+                      await callPlatform(
+                        { action: "delete_pengurus", user_id: target.id },
+                        `Akun pengurus ${target.username} dihapus.`
+                      );
+                    }}
+                  >
+                    Ya, Hapus Akun
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

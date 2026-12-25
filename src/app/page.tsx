@@ -11,7 +11,7 @@ export default async function HomePage() {
   const [pengaturan, session, pengumumanAll, jadwalAll, kontakAll] =
     await Promise.all([
       store.getPengaturan(),
-      getCurrentSession(),
+      getCurrentSession("user"),
       store.listPengumuman(),
       store.listJadwal(),
       store.listKontak(),

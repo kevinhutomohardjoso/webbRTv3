@@ -21,7 +21,7 @@ export default async function SuperAdminPage({
 }: {
   searchParams?: Promise<{ tab?: string }>;
 }) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("super_admin");
   if (!session) redirect("/super_admin_only");
   if (!canAccessPlatformPanel(session.role)) redirect("/portal");
 
@@ -87,6 +87,8 @@ export default async function SuperAdminPage({
   const lunas = iuran.filter((i) => i.status === "lunas").length;
   const sebagian = iuran.filter((i) => i.status === "sebagian").length;
   const belum = iuran.filter((i) => i.status === "belum_bayar").length;
+  const totalArus = Math.max(1, summary.total.totalPemasukan + summary.total.totalPengeluaran);
+  const inPct = Math.round((summary.total.totalPemasukan / totalArus) * 100);
   const { seriesA, seriesB } = buildMonthlyKasSeries(kas);
   const agendaByDay = buildAgendaByDay(jadwal);
 
@@ -138,6 +140,22 @@ export default async function SuperAdminPage({
             { label: "Layanan & Dokumen", percent: 100, color: "#2FA98C" },
             { label: "Backup & Lisensi", percent: 100, color: "#00DF81" },
           ]}
+          kasPreview={{
+            title: "Rincian Kas RT",
+            saldoAwal: formatRupiah(summary.total.saldoAwal),
+            pemasukan: formatRupiah(summary.total.totalPemasukan),
+            pengeluaran: formatRupiah(summary.total.totalPengeluaran),
+            saldoAkhir: formatRupiah(summary.total.saldoAkhir),
+            inPct,
+            href: "/admin/keuangan?tab=kas",
+            rows: kas.slice(0, 4).map((tx) => ({
+              tanggal: tx.tanggal_transaksi,
+              keterangan: `${tx.kategori} — ${tx.deskripsi}`,
+              sumber: tx.sumber_dana === "tunai" ? "Tunai" : "Rekening",
+              jenis: tx.jenis_transaksi === "pemasukan" ? "Pemasukan" : "Pengeluaran",
+              nominal: `${tx.jenis_transaksi === "pemasukan" ? "+" : "-"}${formatRupiah(tx.nominal)}`,
+            })),
+          }}
           agendaByDay={agendaByDay}
           tasks={[
             { title: "Periksa koneksi Google", sub: "OAuth Production", priority: "Sedang" },

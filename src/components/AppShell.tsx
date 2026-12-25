@@ -304,7 +304,7 @@ function AppShellInner({
           )}
         </div>
 
-        <div className="page-in">
+        <div key={`${pathname}?${currentTab || ""}`} className="page-in">
           {title && (
             <div style={{ marginBottom: 16 }}>
               <h1 style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.02em" }}>{title}</h1>
