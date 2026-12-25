@@ -16,7 +16,7 @@ export default async function AdminPage({
 }: {
   searchParams?: Promise<{ tab?: string }>;
 }) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("staff");
   if (!session) redirect("/login");
   if (session.mustChangeCredential) redirect("/login");
   if (!isStaffOrSuperAdmin(session.role)) redirect("/portal");
@@ -27,22 +27,27 @@ export default async function AdminPage({
     activeTab === "akun" ? "akun" : activeTab === "log" ? "log" : "overview";
 
   const store = getDataStore();
-  const [pengaturan, users, sessions, logs, rumah, penghuni, iuran, pembayaran, kas, surat, aduan, aset, jadwal] =
-    await Promise.all([
-      store.getPengaturan().catch(() => ({} as Record<string, string>)),
-      store.listUsers().catch(() => []),
-      store.listActiveSessions().catch(() => []),
-      store.listLogs(30).catch(() => []),
-      store.listRumah().catch(() => []),
-      store.listPenghuni().catch(() => []),
-      store.listIuran().catch(() => []),
-      store.listPembayaran().catch(() => []),
-      store.listKasRt().catch(() => []),
-      store.listSurat().catch(() => []),
-      store.listAduan().catch(() => []),
-      store.listAset().catch(() => []),
-      store.listJadwal().catch(() => []),
-    ]);
+  const [pengaturan, users, sessions, logs, rumah] = await Promise.all([
+    store.getPengaturan().catch(() => ({} as Record<string, string>)),
+    sectionMode !== "log" ? store.listUsers().catch(() => []) : Promise.resolve([]),
+    sectionMode !== "log" ? store.listActiveSessions().catch(() => []) : Promise.resolve([]),
+    store.listLogs(30).catch(() => []),
+    store.listRumah().catch(() => []),
+  ]);
+
+  const [penghuni, iuran, pembayaran, kas, surat, aduan, aset, jadwal] =
+    sectionMode === "overview"
+      ? await Promise.all([
+          store.listPenghuni().catch(() => []),
+          store.listIuran().catch(() => []),
+          store.listPembayaran().catch(() => []),
+          store.listKasRt().catch(() => []),
+          store.listSurat().catch(() => []),
+          store.listAduan().catch(() => []),
+          store.listAset().catch(() => []),
+          store.listJadwal().catch(() => []),
+        ])
+      : [[], [], [], [], [], [], [], []];
 
   const saldoAwalTunai = Number(pengaturan.saldo_awal_tunai || "0") || 0;
   const saldoAwalRekening = Number(pengaturan.saldo_awal_rekening || "0") || 0;

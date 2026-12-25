@@ -28,7 +28,7 @@ export async function GET() {
     const store = getDataStore();
     const [sessions, users, logs] = await Promise.all([
       store.listActiveSessions().catch(() => []),
-      store.listUsers().catch(() => []),
+      store.listUsers(),
       store.listLogs(40).catch(() => []),
     ]);
 

@@ -1597,19 +1597,30 @@ class GoogleSheetsStore implements DataStore {
 
   private async readSheetRows(sheetName: string): Promise<string[][]> {
     const sheets = await getSheetsClient();
-    try {
-      const res = await sheets.spreadsheets.values.get({
-        spreadsheetId: this.spreadsheetId,
-        range: `${sheetName}!A:Z`,
-      });
-      return res.data.values || [];
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes("Unable to parse range") || msg.includes("not found")) {
-        return [];
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await sheets.spreadsheets.values.get({
+          spreadsheetId: this.spreadsheetId,
+          range: `${sheetName}!A:Z`,
+        });
+        return res.data.values || [];
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes("Unable to parse range") || msg.includes("not found")) {
+          return [];
+        }
+        const isRateLimit =
+          msg.includes("429") ||
+          msg.includes("Quota exceeded") ||
+          msg.includes("rateLimitExceeded");
+        if (isRateLimit && attempt < 2) {
+          await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+          continue;
+        }
+        throw err;
       }
-      throw err;
     }
+    return [];
   }
 
   private async appendSheetRow(sheetName: string, row: string[]): Promise<void> {
