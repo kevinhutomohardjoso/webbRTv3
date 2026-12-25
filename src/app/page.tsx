@@ -50,6 +50,9 @@ export default async function HomePage() {
       nomor_whatsapp: k.nomor_whatsapp,
     }));
 
+  const portalRole =
+    session && session.role !== "super_admin" ? session.role : null;
+
   return (
     <LandingClient
       namaRt={pengaturan.nama_rt || cfg.rtId}
@@ -60,7 +63,7 @@ export default async function HomePage() {
         "Selamat datang di portal digital lingkungan kita. Mari bersama mewujudkan lingkungan yang aman, rukun, dan transparan."
       }
       waAdminPhone={pengaturan.wa_admin_lupa_pin || "6281234567890"}
-      loggedInRole={session?.role || null}
+      loggedInRole={portalRole}
       pengumuman={publicPengumuman}
       jadwal={publicJadwal}
       kontak={publicKontak}

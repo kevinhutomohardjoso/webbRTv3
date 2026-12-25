@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatRoleLabel } from "@/lib/rbac";
 import type { Role } from "@/lib/types";
 import { ThemeToggleButton } from "./ThemeToggleButton";
@@ -86,6 +86,8 @@ function AppShellInner({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [hash, setHash] = useState("");
+  const navListRef = useRef<HTMLElement | null>(null);
+  const pillRef = useRef<HTMLDivElement | null>(null);
 
   const currentTab = searchParams.get("tab");
 
@@ -95,6 +97,22 @@ function AppShellInner({
     window.addEventListener("hashchange", syncHash);
     return () => window.removeEventListener("hashchange", syncHash);
   }, [pathname, currentTab]);
+
+  useLayoutEffect(() => {
+    const list = navListRef.current;
+    const pill = pillRef.current;
+    if (!list || !pill) return;
+    const activeEl = list.querySelector<HTMLElement>(".nav.on");
+    if (!activeEl) {
+      pill.style.opacity = "0";
+      list.classList.remove("has-pill");
+      return;
+    }
+    list.classList.add("has-pill");
+    pill.style.height = `${activeEl.offsetHeight}px`;
+    pill.style.transform = `translateY(${activeEl.offsetTop}px)`;
+    pill.style.opacity = "1";
+  }, [pathname, currentTab, hash, collapsed, mobileOpen]);
 
   const searchQuery = search.trim().toLowerCase();
   const matchingNavs = searchQuery
@@ -159,7 +177,8 @@ function AppShellInner({
             </div>
           </div>
 
-          <nav className="navlist" aria-label="Menu utama">
+          <nav ref={navListRef} className="navlist" aria-label="Menu utama">
+            <div ref={pillRef} className="nav-pill" aria-hidden="true" />
             {navItems.map((item, idx) => {
               if (item.isGroup) {
                 return (

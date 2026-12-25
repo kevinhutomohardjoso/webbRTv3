@@ -70,7 +70,7 @@ export function LandingClient({
 
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <ThemeToggleButton variant="hero" />
-          {loggedInRole ? (
+          {loggedInRole && loggedInRole !== "super_admin" ? (
             <Link href={dashboardHref} className="b g">
               Buka Aplikasi
             </Link>

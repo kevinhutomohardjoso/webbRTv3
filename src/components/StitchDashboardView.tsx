@@ -142,7 +142,7 @@ export function StitchDashboardView({
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "stretch" }}>
         {/* Left main column */}
-        <div style={{ flex: "999 1 640px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="stg" style={{ flex: "999 1 640px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
           {/* Hero card with conic ring */}
           <div
             className="hero-card"
@@ -316,7 +316,7 @@ export function StitchDashboardView({
 
           {/* Optional Rincian Kas RT */}
           {kasPreview && (
-            <div className="card">
+            <div className="card" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                 <div>
                   <b>{kasPreview.title}</b>
@@ -379,6 +379,21 @@ export function StitchDashboardView({
                     <div style={{ fontWeight: 600 }}><span className="lb">Nominal</span>{r.nominal}</div>
                   </div>
                 ))}
+              {kasPreview.rows.filter((r) => kasFilter === "Semua" || r.sumber === kasFilter).length === 0 && (
+                <div
+                  className="mu"
+                  style={{
+                    flex: 1,
+                    display: "grid",
+                    placeItems: "center",
+                    padding: "28px 12px",
+                    textAlign: "center",
+                    fontSize: 13,
+                  }}
+                >
+                  Belum ada transaksi kas RT tercatat.
+                </div>
+              )}
             </div>
           )}
         </div>
