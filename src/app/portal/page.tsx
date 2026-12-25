@@ -18,15 +18,15 @@ export default async function PortalWargaPage() {
   const store = getDataStore();
   const [pengaturan, rumah, penghuni, iuran, aduan, surat, umumAll, jadwalAll, kontakAll] =
     await Promise.all([
-      store.getPengaturan(),
-      session.rumahId ? store.findRumahById(session.rumahId) : Promise.resolve(null),
-      session.rumahId ? store.listPenghuni(session.rumahId) : Promise.resolve([]),
-      session.rumahId ? store.listIuran(session.rumahId) : Promise.resolve([]),
-      session.rumahId ? store.listAduan(session.rumahId) : Promise.resolve([]),
-      session.rumahId ? store.listSurat(session.rumahId) : Promise.resolve([]),
-      store.listPengumuman(),
-      store.listJadwal(),
-      store.listKontak(),
+      store.getPengaturan().catch(() => ({} as Record<string, string>)),
+      session.rumahId ? store.findRumahById(session.rumahId).catch(() => null) : Promise.resolve(null),
+      session.rumahId ? store.listPenghuni(session.rumahId).catch(() => []) : Promise.resolve([]),
+      session.rumahId ? store.listIuran(session.rumahId).catch(() => []) : Promise.resolve([]),
+      session.rumahId ? store.listAduan(session.rumahId).catch(() => []) : Promise.resolve([]),
+      session.rumahId ? store.listSurat(session.rumahId).catch(() => []) : Promise.resolve([]),
+      store.listPengumuman().catch(() => []),
+      store.listJadwal().catch(() => []),
+      store.listKontak().catch(() => []),
     ]);
 
   const lunas = iuran.filter((i) => i.status === "lunas").length;
@@ -69,7 +69,7 @@ export default async function PortalWargaPage() {
           { label: "Aduan Aktif", value: String(aduanAktif), sub: "diproses", href: "/portal/layanan" },
           { label: "Surat Diproses", value: String(suratProses), sub: "pengajuan aktif", href: "/portal/layanan" },
           { label: "Pengumuman", value: String(umumTerbit.length), sub: "terbit", href: "/portal/info" },
-          { label: "Jadwal Terdekat", value: jadwalAktif[0]?.tanggal_mulai.slice(5) || "-", sub: jadwalAktif[0]?.judul || "kosong", href: "/portal/info" },
+          { label: "Jadwal Terdekat", value: jadwalAktif[0]?.tanggal_mulai?.slice(5) || "-", sub: jadwalAktif[0]?.judul || "kosong", href: "/portal/info" },
           { label: "Anggota Rumah", value: `${penghuni.length} orang`, sub: rumah ? `Blok ${rumah.blok_rumah}` : "-", href: "/portal/rumah" },
           { label: "Kontak Penting", value: `${kontakAktif.length} kontak`, sub: "telepon & WA", href: "/portal/info" },
         ]}

@@ -79,10 +79,15 @@ export async function getSessionDiagnostic(
   if (!payload) return { session: null, reason: "invalid_jwt" };
 
   const store = getDataStore();
-  let active = await store.findSessionById(payload.sessionId);
-  if (!active) {
-    await new Promise((r) => setTimeout(r, 300));
+  let active = null;
+  try {
     active = await store.findSessionById(payload.sessionId);
+    if (!active) {
+      await new Promise((r) => setTimeout(r, 300));
+      active = await store.findSessionById(payload.sessionId);
+    }
+  } catch {
+    return { session: null, reason: "store_unavailable" };
   }
   if (!active) {
     const all = await store.listActiveSessions().catch(() => []);

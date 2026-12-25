@@ -145,6 +145,9 @@ export function AdminDashboardClient({
                 setError(data.error || "Gagal membuat akun warga.");
               } else {
                 setMessage(data.message || "Akun warga berhasil dibuat.");
+                if (data.user) {
+                  setUsers((prev) => [data.user as SafeUser, ...prev]);
+                }
                 setWUsername("");
                 setWNama("");
                 setWPass("");

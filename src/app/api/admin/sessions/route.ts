@@ -150,7 +150,20 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(
-      { ok: true, message: `Akun warga ${created.username} berhasil dibuat.` },
+      {
+        ok: true,
+        message: `Akun warga ${created.username} berhasil dibuat.`,
+        user: {
+          id: created.id,
+          username: created.username,
+          nama: created.nama,
+          role: created.role,
+          rumah_id: created.rumah_id,
+          is_active: created.is_active,
+          locked_until: created.locked_until,
+          has_active_session: false,
+        },
+      },
       { status: 201 }
     );
   }

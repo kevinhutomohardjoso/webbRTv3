@@ -8,8 +8,9 @@ export function buildAgendaByDay(
   const map: Record<number, string> = {};
   for (const j of jadwal) {
     if (j.status === "dibatalkan") continue;
-    if (!j.tanggal_mulai.startsWith(yearMonth)) continue;
-    const day = Number(j.tanggal_mulai.slice(8, 10));
+    const tgl = j.tanggal_mulai || "";
+    if (!tgl.startsWith(yearMonth)) continue;
+    const day = Number(tgl.slice(8, 10));
     if (!Number.isFinite(day) || day < 1 || day > 31) continue;
     const entry = `${j.judul} (${j.lokasi})`;
     map[day] = map[day] ? `${map[day]} · ${entry}` : entry;
@@ -31,7 +32,7 @@ export function buildMonthlyKasSeries(kas: KasRtRecord[]): {
   const inByMonth = new Map<string, number>();
   const outByMonth = new Map<string, number>();
   for (const tx of kas) {
-    const ym = tx.tanggal_transaksi.slice(0, 7);
+    const ym = (tx.tanggal_transaksi || "").slice(0, 7);
     if (tx.jenis_transaksi === "pemasukan") {
       inByMonth.set(ym, (inByMonth.get(ym) || 0) + tx.nominal);
     } else {
@@ -62,7 +63,7 @@ export function buildMonthlyIuranSeries(iuran: IuranRecord[]): {
   const dueByMonth = new Map<string, number>();
   for (const item of iuran) {
     if (item.status === "dibatalkan") continue;
-    const ym = item.periode.slice(0, 7);
+    const ym = (item.periode || "").slice(0, 7);
     paidByMonth.set(ym, (paidByMonth.get(ym) || 0) + item.nominal_terbayar);
     dueByMonth.set(ym, (dueByMonth.get(ym) || 0) + item.nominal_tagihan);
   }
@@ -83,7 +84,7 @@ export function buildBlockActivityBars(
 ): { label: string; percent: number; color: string }[] {
   const blockByRumah = new Map<string, string>();
   for (const r of rumah) {
-    const prefix = r.blok_rumah.trim().charAt(0).toUpperCase() || "?";
+    const prefix = (r.blok_rumah || "").trim().charAt(0).toUpperCase() || "?";
     blockByRumah.set(r.id, `Blok ${prefix}`);
   }
 

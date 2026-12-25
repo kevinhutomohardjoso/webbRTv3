@@ -10,11 +10,11 @@ export default async function HomePage() {
   const store = getDataStore();
   const [pengaturan, session, pengumumanAll, jadwalAll, kontakAll] =
     await Promise.all([
-      store.getPengaturan(),
-      getCurrentSession("user"),
-      store.listPengumuman(),
-      store.listJadwal(),
-      store.listKontak(),
+      store.getPengaturan().catch(() => ({} as Record<string, string>)),
+      getCurrentSession("user").catch(() => null),
+      store.listPengumuman().catch(() => []),
+      store.listJadwal().catch(() => []),
+      store.listKontak().catch(() => []),
     ]);
 
   // Public landing page: ONLY published announcements, scheduled events, and active contacts.

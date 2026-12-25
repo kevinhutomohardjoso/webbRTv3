@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Icon } from "./ui/Icon";
 
 interface LoginModalProps {
@@ -19,7 +18,6 @@ export function LoginModal({
   closable = true,
   waAdminPhone = "6281234567890",
 }: LoginModalProps) {
-  const router = useRouter();
   const [step, setStep] = useState<Step>("form");
   const [identifier, setIdentifier] = useState("");
   const [credential, setCredential] = useState("");
@@ -58,8 +56,7 @@ export function LoginModal({
       }
 
       if (data.user.role === "warga") {
-        router.push("/portal");
-        router.refresh();
+        window.location.assign("/portal");
       } else {
         setStep("pick_area");
       }
@@ -86,8 +83,7 @@ export function LoginModal({
         return;
       }
       if (role === "warga") {
-        router.push("/portal");
-        router.refresh();
+        window.location.assign("/portal");
       } else {
         setStep("pick_area");
       }
@@ -350,8 +346,7 @@ export function LoginModal({
               className="rw-btn rw-btn-accent"
               style={{ width: "100%", minHeight: 48 }}
               onClick={() => {
-                router.push("/admin");
-                router.refresh();
+                window.location.assign("/admin");
               }}
             >
               Dashboard Pengelola
@@ -368,8 +363,7 @@ export function LoginModal({
                 borderColor: "rgba(170,203,196,0.4)",
               }}
               onClick={() => {
-                router.push("/portal");
-                router.refresh();
+                window.location.assign("/portal");
               }}
             >
               Portal Warga
