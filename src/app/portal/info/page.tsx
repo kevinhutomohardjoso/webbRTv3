@@ -13,7 +13,7 @@ export default async function PortalInfoPage({
 }: {
   searchParams?: Promise<{ tab?: string }>;
 }) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("user");
   if (!session) redirect("/login");
   if (session.mustChangeCredential) redirect("/login");
 
@@ -24,15 +24,17 @@ export default async function PortalInfoPage({
       : "pengumuman";
 
   const store = getDataStore();
-  const [pengumumanAll, jadwalAll, kontakAll] = await Promise.all([
-    store.listPengumuman(),
-    store.listJadwal(),
-    store.listKontak(),
+  const [pengaturan, pengumumanAll, jadwalAll, kontakAll] = await Promise.all([
+    store.getPengaturan().catch(() => ({} as Record<string, string>)),
+    store.listPengumuman().catch(() => []),
+    store.listJadwal().catch(() => []),
+    store.listKontak().catch(() => []),
   ]);
 
   const pengumuman = pengumumanAll.filter((p) => p.status === "terbit");
   const jadwal = jadwalAll.filter((j) => j.status === "terjadwal");
   const kontak = kontakAll.filter((k) => k.is_active);
+  const waAdmin = pengaturan.wa_admin_lupa_pin || "";
 
   return (
     <AppShell
@@ -98,20 +100,43 @@ export default async function PortalInfoPage({
         {tab === "kontak" && (
         <section id="kontak" className="rw-card">
           <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 10 }}>Kontak Penting</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
-            {kontak.map((k) => (
-              <div key={k.id} style={{ border: "1px solid var(--bd2)", borderRadius: 12, padding: 14 }}>
-                <div style={{ fontWeight: 600 }}>{k.nama}</div>
-                <div style={{ fontSize: 12, color: "var(--mu)", margin: "4px 0 10px" }}>{k.kategori} · {k.keterangan || k.nomor_telepon}</div>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <a href={`tel:${k.nomor_telepon}`} className="rw-btn rw-btn-outline" style={{ minHeight: 32, padding: "0 12px", fontSize: 12 }}>Telepon</a>
-                  {k.nomor_whatsapp && (
-                    <a href={`https://wa.me/${k.nomor_whatsapp}`} target="_blank" rel="noreferrer" className="rw-btn rw-btn-primary" style={{ minHeight: 32, padding: "0 12px", fontSize: 12 }}>WhatsApp</a>
-                  )}
+          {kontak.length === 0 ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <p className="mu">
+                Belum ada kontak penting tambahan yang didaftarkan oleh pengurus.
+              </p>
+              {waAdmin && (
+                <div>
+                  <a
+                    href={`https://wa.me/${waAdmin}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rw-btn rw-btn-primary"
+                    style={{ minHeight: 34, padding: "0 14px", fontSize: 13 }}
+                  >
+                    Hubungi Admin RT (WhatsApp: {waAdmin})
+                  </a>
                 </div>
-              </div>
-            ))}
-          </div>
+              )}
+            </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
+              {kontak.map((k) => (
+                <div key={k.id} style={{ border: "1px solid var(--bd2)", borderRadius: 12, padding: 14 }}>
+                  <div style={{ fontWeight: 600 }}>{k.nama}</div>
+                  <div style={{ fontSize: 12, color: "var(--mu)", margin: "4px 0 10px" }}>{k.kategori} · {k.keterangan || k.nomor_telepon}</div>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {k.nomor_telepon && (
+                      <a href={`tel:${k.nomor_telepon}`} className="rw-btn rw-btn-outline" style={{ minHeight: 32, padding: "0 12px", fontSize: 12 }}>Telepon</a>
+                    )}
+                    {k.nomor_whatsapp && (
+                      <a href={`https://wa.me/${k.nomor_whatsapp}`} target="_blank" rel="noreferrer" className="rw-btn rw-btn-primary" style={{ minHeight: 32, padding: "0 12px", fontSize: 12 }}>WhatsApp</a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
         )}
       </div>

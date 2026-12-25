@@ -2612,7 +2612,8 @@ class GoogleSheetsStore implements DataStore {
 
   async listKontak(): Promise<KontakPentingRecord[]> {
     const rows = await this.readSheetRows("kontak_penting");
-    return this.dataRows(rows).filter((r) => r[1] === this.rtId).map((r) => this.mapKontakRow(r)).sort((a, b) => a.urutan - b.urutan);
+    const targetRt = this.rtId.trim();
+    return this.dataRows(rows).filter((r) => (r[1] || "").trim() === targetRt).map((r) => this.mapKontakRow(r)).sort((a, b) => a.urutan - b.urutan);
   }
 
   async createKontak(input: Omit<KontakPentingRecord, "id" | "created_at" | "updated_at">): Promise<KontakPentingRecord> {

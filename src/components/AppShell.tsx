@@ -86,10 +86,35 @@ function AppShellInner({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [hash, setHash] = useState("");
+  const [liveCounts, setLiveCounts] = useState<Record<string, number>>({});
   const navListRef = useRef<HTMLElement | null>(null);
   const pillRef = useRef<HTMLDivElement | null>(null);
 
   const currentTab = searchParams.get("tab");
+
+  useEffect(() => {
+    if (userRole === "warga") return;
+    let cancelled = false;
+    const loadCounts = async () => {
+      try {
+        const res = await fetch("/api/admin/nav-counts", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as { counts?: Record<string, number> };
+        if (!cancelled && data.counts) {
+          setLiveCounts(data.counts);
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+    loadCounts();
+    const onFocus = () => loadCounts();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [userRole, pathname, currentTab]);
 
   useEffect(() => {
     const syncHash = () => setHash(window.location.hash || "");
@@ -189,6 +214,8 @@ function AppShellInner({
               }
               const active = isNavItemActive(item.href, pathname, currentTab, hash);
               const targetHash = item.href.includes("#") ? `#${item.href.split("#")[1]}` : "";
+              const badgeCount = liveCounts[item.href];
+              const badgeText = item.badge || (badgeCount && badgeCount > 0 ? String(badgeCount) : undefined);
               return (
                 <Link
                   key={`${item.href}-${item.label}`}
@@ -204,6 +231,27 @@ function AppShellInner({
                   <span className="nav-tx" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {item.label}
                   </span>
+                  {badgeText && (
+                    <span
+                      className="nav-tx"
+                      style={{
+                        minWidth: 20,
+                        height: 20,
+                        padding: "0 6px",
+                        borderRadius: 9999,
+                        background: active ? "rgba(255,255,255,0.22)" : "#00DF81",
+                        color: active ? "#FFFFFF" : "#032221",
+                        fontSize: 11,
+                        fontWeight: 600,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {badgeText}
+                    </span>
+                  )}
                 </Link>
               );
             })}
