@@ -38,6 +38,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       } else {
         document.documentElement.setAttribute("data-theme", "light");
       }
+      document.documentElement.style.background = "";
     } catch {
       document.documentElement.setAttribute("data-theme", "light");
     }
