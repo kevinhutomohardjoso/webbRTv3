@@ -17,12 +17,12 @@ export default async function AdminKeuanganPage() {
 
   const store = getDataStore();
   const [pengaturan, rumah, tarif, iuran, pembayaran, kas] = await Promise.all([
-    store.getPengaturan(),
-    store.listRumah(),
-    store.listTarifIuran(),
-    store.listIuran(),
-    store.listPembayaran(),
-    store.listKasRt(),
+    store.getPengaturan().catch(() => ({} as Record<string, string>)),
+    store.listRumah().catch(() => []),
+    store.listTarifIuran().catch(() => []),
+    store.listIuran().catch(() => []),
+    store.listPembayaran().catch(() => []),
+    store.listKasRt().catch(() => []),
   ]);
 
   const saldoAwalTunai = Number(pengaturan.saldo_awal_tunai || "0") || 0;

@@ -16,12 +16,12 @@ export default async function AdminLayananPage() {
 
   const store = getDataStore();
   const [pengaturan, rumah, surat, aduan, aduanHistory, tamu] = await Promise.all([
-    store.getPengaturan(),
-    store.listRumah(),
-    store.listSurat(),
-    store.listAduan(),
-    store.listAduanHistory(),
-    store.listTamu(),
+    store.getPengaturan().catch(() => ({} as Record<string, string>)),
+    store.listRumah().catch(() => []),
+    store.listSurat().catch(() => []),
+    store.listAduan().catch(() => []),
+    store.listAduanHistory().catch(() => []),
+    store.listTamu().catch(() => []),
   ]);
 
   const navItems: NavItem[] = [

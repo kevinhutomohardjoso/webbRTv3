@@ -139,7 +139,7 @@ export function AdminWargaClient({
             : `Rumah ${r.blok_rumah} diaktifkan kembali.`
         );
         await refresh();
-        router.refresh();
+        // Client state already refreshed via API
       }
     } catch {
       setError("Gagal menghubungi server.");
@@ -167,7 +167,7 @@ export function AdminWargaClient({
         );
         if (selectedId === deleteTarget.id) setSelectedId(null);
         await refresh();
-        router.refresh();
+        // Client state already refreshed via API
       }
     } catch {
       setError("Gagal menghubungi server.");
@@ -229,7 +229,7 @@ export function AdminWargaClient({
       } else {
         setMessage(`Penghuni ${deletePenghuniTarget.nama} dihapus.`);
         await refresh();
-        router.refresh();
+        // Client state already refreshed via API
       }
     } catch {
       setError("Gagal menghubungi server.");

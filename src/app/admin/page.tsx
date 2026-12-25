@@ -29,19 +29,19 @@ export default async function AdminPage({
   const store = getDataStore();
   const [pengaturan, users, sessions, logs, rumah, penghuni, iuran, pembayaran, kas, surat, aduan, aset, jadwal] =
     await Promise.all([
-      store.getPengaturan(),
-      store.listUsers(),
-      store.listActiveSessions(),
-      store.listLogs(30),
-      store.listRumah(),
-      store.listPenghuni(),
-      store.listIuran(),
-      store.listPembayaran(),
-      store.listKasRt(),
-      store.listSurat(),
-      store.listAduan(),
-      store.listAset(),
-      store.listJadwal(),
+      store.getPengaturan().catch(() => ({} as Record<string, string>)),
+      store.listUsers().catch(() => []),
+      store.listActiveSessions().catch(() => []),
+      store.listLogs(30).catch(() => []),
+      store.listRumah().catch(() => []),
+      store.listPenghuni().catch(() => []),
+      store.listIuran().catch(() => []),
+      store.listPembayaran().catch(() => []),
+      store.listKasRt().catch(() => []),
+      store.listSurat().catch(() => []),
+      store.listAduan().catch(() => []),
+      store.listAset().catch(() => []),
+      store.listJadwal().catch(() => []),
     ]);
 
   const saldoAwalTunai = Number(pengaturan.saldo_awal_tunai || "0") || 0;
@@ -205,6 +205,7 @@ export default async function AdminPage({
           currentRole={session.role}
           initialUsers={safeUsers}
           initialLogs={logs}
+          initialRumah={rumah.map((r) => ({ id: r.id, blok_rumah: r.blok_rumah }))}
           section={sectionMode}
         />
         )}

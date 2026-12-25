@@ -17,9 +17,9 @@ export default async function AdminWargaPage() {
 
   const store = getDataStore();
   const [pengaturan, rumahList, penghuniList] = await Promise.all([
-    store.getPengaturan(),
-    store.listRumah(),
-    store.listPenghuni(),
+    store.getPengaturan().catch(() => ({} as Record<string, string>)),
+    store.listRumah().catch(() => []),
+    store.listPenghuni().catch(() => []),
   ]);
 
   const byRumah = new Map<string, typeof penghuniList>();

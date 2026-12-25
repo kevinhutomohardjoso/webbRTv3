@@ -16,11 +16,11 @@ export default async function AdminAsetPage() {
 
   const store = getDataStore();
   const [pengaturan, aset, mutasi, tataTertib, notulensi] = await Promise.all([
-    store.getPengaturan(),
-    store.listAset(),
-    store.listStokMutasi(),
-    store.listTataTertib(),
-    store.listNotulensi(),
+    store.getPengaturan().catch(() => ({} as Record<string, string>)),
+    store.listAset().catch(() => []),
+    store.listStokMutasi().catch(() => []),
+    store.listTataTertib().catch(() => []),
+    store.listNotulensi().catch(() => []),
   ]);
 
   const navItems: NavItem[] = [

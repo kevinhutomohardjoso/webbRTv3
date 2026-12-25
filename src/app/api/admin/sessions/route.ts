@@ -58,20 +58,100 @@ export async function POST(req: NextRequest) {
   }
 
   let body: {
-    action?: "reset_session" | "unlock_user" | "reset_credential";
+    action?:
+      | "reset_session"
+      | "unlock_user"
+      | "reset_credential"
+      | "create_warga_account"
+      | "edit_account"
+      | "toggle_active";
     targetUserId?: string;
     tempCredential?: string;
+    username?: string;
+    nama?: string;
+    rumah_id?: string;
   };
   try {
-    body = (await req.json()) as {
-      action?: "reset_session" | "unlock_user" | "reset_credential";
-      targetUserId?: string;
-      tempCredential?: string;
-    };
+    body = (await req.json()) as typeof body;
   } catch {
     return NextResponse.json(
       { error: "Format permintaan tidak valid." },
       { status: 400 }
+    );
+  }
+
+  const store = getDataStore();
+  const { ipAddress } = getClientMeta(req);
+
+  if (body.action === "create_warga_account") {
+    if (!canManageWargaAccounts(session.role)) {
+      return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
+    }
+    const username = String(body.username || "").trim();
+    const nama = String(body.nama || "").trim();
+    const rumahId = String(body.rumah_id || "").trim();
+    const tempCredential = String(body.tempCredential || "").trim();
+
+    if (!username || !nama || !rumahId) {
+      return NextResponse.json(
+        { error: "Rumah, ID login, dan nama wajib diisi." },
+        { status: 400 }
+      );
+    }
+    const check = validateUserCredential(tempCredential);
+    if (!check.valid) {
+      return NextResponse.json(
+        { error: check.error || "PIN / kata sandi tidak memenuhi syarat." },
+        { status: 400 }
+      );
+    }
+    const existing = await store.findUserByIdentifier(username);
+    if (existing) {
+      return NextResponse.json(
+        { error: `ID login "${username}" sudah terdaftar.` },
+        { status: 409 }
+      );
+    }
+    const rumah = await store.findRumahById(rumahId);
+    if (!rumah) {
+      return NextResponse.json(
+        { error: "Data rumah tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+
+    const passwordHash = await hashCredential(tempCredential);
+    const created = await store.createUser({
+      rt_id: session.rtId,
+      username,
+      nama,
+      password_hash: passwordHash,
+      role: "warga",
+      rumah_id: rumah.id,
+      must_change_credential: true,
+      failed_login_count: 0,
+      locked_until: null,
+      is_active: true,
+      last_login_at: null,
+      created_by: session.userId,
+      updated_by: session.userId,
+    });
+
+    await store.appendLog({
+      rt_id: session.rtId,
+      actor_user_id: session.userId,
+      actor_role: session.role,
+      action: "CREATE_WARGA_ACCOUNT",
+      entity_type: "users",
+      entity_id: created.id,
+      summary: `Membuat akun login warga ${created.username} untuk Blok ${rumah.blok_rumah}.`,
+      request_id: randomUUID(),
+      ip_address: ipAddress,
+    });
+
+    return NextResponse.json(
+      { ok: true, message: `Akun warga ${created.username} berhasil dibuat.` },
+      { status: 201 }
     );
   }
 
@@ -82,7 +162,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const store = getDataStore();
   const target = await store.findUserById(body.targetUserId);
   if (!target) {
     return NextResponse.json(
@@ -105,7 +184,80 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
   }
 
-  const { ipAddress } = getClientMeta(req);
+  if (body.action === "edit_account") {
+    const nextUsername = String(body.username || target.username).trim();
+    const nextNama = String(body.nama || target.nama).trim();
+    const nextRumahId =
+      body.rumah_id !== undefined ? body.rumah_id || null : target.rumah_id;
+    const nextPass = String(body.tempCredential || "").trim();
+
+    if (!nextUsername || !nextNama) {
+      return NextResponse.json(
+        { error: "ID login dan nama wajib diisi." },
+        { status: 400 }
+      );
+    }
+    if (nextUsername.toLowerCase() !== target.username.toLowerCase()) {
+      const dup = await store.findUserByIdentifier(nextUsername);
+      if (dup && dup.id !== target.id) {
+        return NextResponse.json(
+          { error: `ID login "${nextUsername}" sudah digunakan.` },
+          { status: 409 }
+        );
+      }
+    }
+
+    const patch: Parameters<typeof store.updateUser>[1] = {
+      username: nextUsername,
+      nama: nextNama,
+      rumah_id: nextRumahId,
+      updated_by: session.userId,
+    };
+
+    if (nextPass) {
+      const check = validateUserCredential(nextPass);
+      if (!check.valid) {
+        return NextResponse.json(
+          { error: check.error || "PIN / kata sandi tidak memenuhi syarat." },
+          { status: 400 }
+        );
+      }
+      patch.password_hash = await hashCredential(nextPass);
+      patch.must_change_credential = true;
+    }
+
+    await store.updateUser(target.id, patch);
+    await store.appendLog({
+      rt_id: session.rtId,
+      actor_user_id: session.userId,
+      actor_role: session.role,
+      action: "EDIT_ACCOUNT",
+      entity_type: "users",
+      entity_id: target.id,
+      summary: `Mengubah akun ${nextUsername}${nextPass ? " dan reset sandi" : ""}.`,
+      request_id: randomUUID(),
+      ip_address: ipAddress,
+    });
+    return NextResponse.json({
+      ok: true,
+      message: `Akun ${nextUsername} berhasil diperbarui.`,
+    });
+  }
+
+  if (body.action === "toggle_active") {
+    const nextActive = !target.is_active;
+    await store.updateUser(target.id, {
+      is_active: nextActive,
+      updated_by: session.userId,
+    });
+    if (!nextActive) {
+      await store.revokeUserSessions(target.id, session.userId);
+    }
+    return NextResponse.json({
+      ok: true,
+      message: `Akun ${target.username} ${nextActive ? "diaktifkan" : "dinonaktifkan"}.`,
+    });
+  }
 
   if (body.action === "reset_session") {
     await store.revokeUserSessions(target.id, session.userId);

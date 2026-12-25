@@ -139,7 +139,7 @@ export function SuperAdminClient({
       }
       setHealth((prev) => ({ ...prev, ...(data as HealthPayload) }));
       setMsg("Pemeriksaan koneksi Google selesai.");
-      router.refresh();
+      // Client state already refreshed via API
     } catch {
       setErr("Gagal menghubungi server.");
     } finally {
@@ -186,7 +186,7 @@ export function SuperAdminClient({
         const firstValid = nextBackups.find((b) => b.status === "valid");
         if (firstValid) setResetBackupId(firstValid.id);
       }
-      router.refresh();
+      // Client state already refreshed via API
       return true;
     } catch {
       setErr("Gagal menghubungi server.");

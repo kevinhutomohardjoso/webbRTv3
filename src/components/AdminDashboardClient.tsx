@@ -19,11 +19,13 @@ export function AdminDashboardClient({
   currentRole,
   initialUsers,
   initialLogs,
+  initialRumah = [],
   section = "all",
 }: {
   currentRole: Role;
   initialUsers: SafeUser[];
   initialLogs: LogAktivitasRecord[];
+  initialRumah?: { id: string; blok_rumah: string }[];
   section?: "all" | "akun" | "log";
 }) {
   const [users, setUsers] = useState<SafeUser[]>(initialUsers);
@@ -31,6 +33,17 @@ export function AdminDashboardClient({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [wRumahId, setWRumahId] = useState(initialRumah[0]?.id || "");
+  const [wUsername, setWUsername] = useState("");
+  const [wNama, setWNama] = useState("");
+  const [wPass, setWPass] = useState("");
+  const [editModal, setEditModal] = useState<{
+    userId: string;
+    username: string;
+    nama: string;
+    rumah_id: string;
+    tempCredential: string;
+  } | null>(null);
   const [credModal, setCredModal] = useState<{
     userId: string;
     nama: string;
@@ -99,6 +112,118 @@ export function AdminDashboardClient({
       {/* Akun & Sesi Login */}
       {(section === "all" || section === "akun") && (
       <section id="akun" className="rw-card">
+        <form
+          style={{
+            marginBottom: 18,
+            padding: 14,
+            borderRadius: 12,
+            border: "1px solid var(--bd2)",
+            background: "var(--soft)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 10,
+          }}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setMessage("");
+            setError("");
+            setBusyId("create-warga");
+            try {
+              const res = await fetch("/api/admin/sessions", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "create_warga_account",
+                  rumah_id: wRumahId,
+                  username: wUsername,
+                  nama: wNama,
+                  tempCredential: wPass,
+                }),
+              });
+              const data = await res.json();
+              if (!res.ok) {
+                setError(data.error || "Gagal membuat akun warga.");
+              } else {
+                setMessage(data.message || "Akun warga berhasil dibuat.");
+                setWUsername("");
+                setWNama("");
+                setWPass("");
+                await refreshData();
+              }
+            } catch {
+              setError("Gagal menghubungi server.");
+            } finally {
+              setBusyId(null);
+            }
+          }}
+        >
+          <strong style={{ fontSize: 14 }}>Buat Akun Login Warga</strong>
+          {initialRumah.length === 0 ? (
+            <p className="mu" style={{ fontSize: 12 }}>
+              Tambahkan data rumah terlebih dahulu di menu <b>Data Warga</b> sebelum membuat akun login warga.
+            </p>
+          ) : (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-end" }}>
+              <label style={{ fontSize: 12 }}>
+                Rumah / Blok
+                <select
+                  value={wRumahId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setWRumahId(id);
+                    const r = initialRumah.find((x) => x.id === id);
+                    if (r && !wUsername) setWUsername(r.blok_rumah);
+                  }}
+                  style={{ display: "block", minHeight: 36, marginTop: 4, padding: "0 10px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                >
+                  {initialRumah.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      Blok {r.blok_rumah}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label style={{ fontSize: 12 }}>
+                ID Login (Username / No. WA)
+                <input
+                  required
+                  value={wUsername}
+                  onChange={(e) => setWUsername(e.target.value)}
+                  placeholder="Contoh: A-12"
+                  style={{ display: "block", minHeight: 36, marginTop: 4, padding: "0 10px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                />
+              </label>
+              <label style={{ fontSize: 12, flex: "1 1 160px" }}>
+                Nama Akun
+                <input
+                  required
+                  value={wNama}
+                  onChange={(e) => setWNama(e.target.value)}
+                  placeholder="Contoh: Keluarga Blok A-12"
+                  style={{ display: "block", width: "100%", minHeight: 36, marginTop: 4, padding: "0 10px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                />
+              </label>
+              <label style={{ fontSize: 12 }}>
+                PIN / Sandi Awal
+                <input
+                  required
+                  value={wPass}
+                  onChange={(e) => setWPass(e.target.value)}
+                  placeholder="Contoh: 2801ac*"
+                  style={{ display: "block", minHeight: 36, marginTop: 4, padding: "0 10px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={busyId === "create-warga"}
+                className="rw-btn rw-btn-primary"
+                style={{ minHeight: 36, padding: "0 16px", fontSize: 13 }}
+              >
+                Buat Akun Warga
+              </button>
+            </div>
+          )}
+        </form>
         <div
           style={{
             display: "flex",
@@ -205,6 +330,27 @@ export function AdminDashboardClient({
                             flexWrap: "wrap",
                           }}
                         >
+                          <button
+                            type="button"
+                            disabled={busyId === u.id}
+                            onClick={() =>
+                              setEditModal({
+                                userId: u.id,
+                                username: u.username,
+                                nama: u.nama,
+                                rumah_id: u.rumah_id || "",
+                                tempCredential: "",
+                              })
+                            }
+                            className="rw-btn rw-btn-outline"
+                            style={{
+                              minHeight: 32,
+                              padding: "0 12px",
+                              fontSize: 12,
+                            }}
+                          >
+                            Edit ID/Sandi
+                          </button>
                           <button
                             type="button"
                             disabled={busyId === u.id}
@@ -373,6 +519,82 @@ export function AdminDashboardClient({
               <button type="submit" className="rw-btn rw-btn-primary">
                 Simpan PIN Sementara
               </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {editModal && (
+        <div className="rw-login-overlay" onClick={() => setEditModal(null)}>
+          <form
+            className="rw-card"
+            style={{ width: "100%", maxWidth: 440, display: "flex", flexDirection: "column", gap: 10 }}
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const target = editModal;
+              setEditModal(null);
+              setBusyId(target.userId);
+              setMessage("");
+              setError("");
+              try {
+                const res = await fetch("/api/admin/sessions", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    action: "edit_account",
+                    targetUserId: target.userId,
+                    username: target.username,
+                    nama: target.nama,
+                    rumah_id: target.rumah_id || undefined,
+                    tempCredential: target.tempCredential.trim() || undefined,
+                  }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                  setError(data.error || "Gagal memperbarui akun.");
+                } else {
+                  setMessage(data.message || "Akun diperbarui.");
+                  await refreshData();
+                }
+              } catch {
+                setError("Gagal menghubungi server.");
+              } finally {
+                setBusyId(null);
+              }
+            }}
+          >
+            <h2 style={{ fontSize: 18, fontWeight: 600 }}>Edit ID Login &amp; Sandi</h2>
+            <label style={{ fontSize: 12 }}>
+              ID Login (Username / No. WA)
+              <input
+                required
+                value={editModal.username}
+                onChange={(e) => setEditModal({ ...editModal, username: e.target.value })}
+                style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+              />
+            </label>
+            <label style={{ fontSize: 12 }}>
+              Nama Akun
+              <input
+                required
+                value={editModal.nama}
+                onChange={(e) => setEditModal({ ...editModal, nama: e.target.value })}
+                style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+              />
+            </label>
+            <label style={{ fontSize: 12 }}>
+              PIN / Sandi Baru (kosongkan jika tidak diubah)
+              <input
+                value={editModal.tempCredential}
+                onChange={(e) => setEditModal({ ...editModal, tempCredential: e.target.value })}
+                placeholder="Contoh: 2801ac*"
+                style={{ display: "block", width: "100%", minHeight: 38, marginTop: 4, padding: "0 12px", borderRadius: 10, border: "1px solid var(--bd)", background: "var(--bg)", color: "var(--tx)" }}
+              />
+            </label>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 6 }}>
+              <button type="button" className="rw-btn rw-btn-outline" onClick={() => setEditModal(null)}>Batal</button>
+              <button type="submit" className="rw-btn rw-btn-primary">Simpan Perubahan</button>
             </div>
           </form>
         </div>

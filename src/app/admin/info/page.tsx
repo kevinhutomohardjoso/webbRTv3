@@ -16,10 +16,10 @@ export default async function AdminInfoPage() {
 
   const store = getDataStore();
   const [pengaturan, pengumuman, jadwal, kontak] = await Promise.all([
-    store.getPengaturan(),
-    store.listPengumuman(),
-    store.listJadwal(),
-    store.listKontak(),
+    store.getPengaturan().catch(() => ({} as Record<string, string>)),
+    store.listPengumuman().catch(() => []),
+    store.listJadwal().catch(() => []),
+    store.listKontak().catch(() => []),
   ]);
 
   const navItems: NavItem[] = [
