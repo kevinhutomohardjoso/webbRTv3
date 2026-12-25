@@ -559,7 +559,7 @@ export function SuperAdminClient({
           </section>
 
           {editModal && (
-            <div className="rw-login-overlay" onClick={() => setEditModal(null)}>
+            <div className="rw-login-overlay">
               <form
                 className="rw-card"
                 style={{ width: "100%", maxWidth: 440, display: "flex", flexDirection: "column", gap: 12 }}
@@ -643,7 +643,7 @@ export function SuperAdminClient({
           )}
 
           {deletePengurusTarget && (
-            <div className="rw-login-overlay" onClick={() => setDeletePengurusTarget(null)}>
+            <div className="rw-login-overlay">
               <div
                 className="rw-card"
                 role="alertdialog"

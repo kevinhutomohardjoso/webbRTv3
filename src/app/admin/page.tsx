@@ -140,9 +140,36 @@ export default async function AdminPage({
           }}
           agendaByDay={agendaByDay}
           tasks={[
-            { title: "Setujui pengajuan surat", sub: `${suratMenunggu} menunggu`, priority: suratMenunggu > 0 ? "Tinggi" : "Rendah" },
-            { title: "Verifikasi pembayaran warga", sub: `${waitingPay} menunggu`, priority: waitingPay > 0 ? "Sedang" : "Rendah" },
-            { title: "Tinjau aduan aktif", sub: `${aduanAktif} aduan`, priority: aduanAktif > 0 ? "Sedang" : "Rendah" },
+            {
+              title: "Setujui pengajuan surat",
+              sub: `${suratMenunggu} menunggu`,
+              priority: suratMenunggu > 0 ? "Tinggi" : "Rendah",
+              href: "/admin/layanan?tab=surat",
+              details: surat
+                .filter((s) => s.status === "diajukan" || s.status === "diproses")
+                .slice(0, 3)
+                .map((s) => `${blokById.get(s.rumah_id) || s.rumah_id}: ${s.jenis_surat} (${s.status})`),
+            },
+            {
+              title: "Verifikasi pembayaran warga",
+              sub: `${waitingPay} menunggu`,
+              priority: waitingPay > 0 ? "Sedang" : "Rendah",
+              href: "/admin/keuangan?tab=verifikasi",
+              details: pembayaran
+                .filter((p) => p.status === "menunggu")
+                .slice(0, 3)
+                .map((p) => `${blokById.get(p.rumah_id) || p.rumah_id}: ${formatRupiah(p.nominal_bayar)}`),
+            },
+            {
+              title: "Tinjau aduan aktif",
+              sub: `${aduanAktif} aduan`,
+              priority: aduanAktif > 0 ? "Sedang" : "Rendah",
+              href: "/admin/layanan?tab=aduan",
+              details: aduan
+                .filter((a) => a.status !== "selesai")
+                .slice(0, 3)
+                .map((a) => `${blokById.get(a.rumah_id) || a.rumah_id}: ${a.judul} (${a.status})`),
+            },
           ]}
           notifications={[
             { text: `${waitingPay} laporan bayar menunggu verifikasi`, time: "Terbaru" },

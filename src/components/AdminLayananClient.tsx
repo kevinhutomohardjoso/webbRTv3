@@ -356,7 +356,7 @@ export function AdminLayananClient({ initialData }: { initialData: LayananPayloa
       )}
 
       {noteModal && (
-        <div className="rw-login-overlay" onClick={() => setNoteModal(null)}>
+        <div className="rw-login-overlay">
           <form
             className="rw-card"
             style={{ width: "100%", maxWidth: 420 }}

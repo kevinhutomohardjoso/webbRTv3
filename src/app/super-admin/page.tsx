@@ -158,9 +158,30 @@ export default async function SuperAdminPage({
           }}
           agendaByDay={agendaByDay}
           tasks={[
-            { title: "Periksa koneksi Google", sub: "OAuth Production", priority: "Sedang" },
-            { title: "Verifikasi backup berkala", sub: `${initialBackups.length} backup`, priority: "Sedang" },
-            { title: "Pantau status lisensi RT", sub: licenseStatus, priority: "Rendah" },
+            {
+              title: "Periksa koneksi Google",
+              sub: googleHealth.sheets.status,
+              priority: googleHealth.sheets.status === "gagal" ? "Tinggi" : "Sedang",
+              href: "/super-admin?tab=google",
+              details: [
+                `Sheets: ${googleHealth.sheets.status}`,
+                `Drive: ${googleHealth.drive.status}`,
+              ],
+            },
+            {
+              title: "Verifikasi backup berkala",
+              sub: `${initialBackups.length} backup`,
+              priority: "Sedang",
+              href: "/super-admin?tab=backup",
+              details: initialBackups.slice(0, 3).map((b) => `${b.jenis}: ${b.total_rows} baris (${b.status})`),
+            },
+            {
+              title: "Pantau status lisensi RT",
+              sub: licenseStatus,
+              priority: licenseStatus === "aktif" ? "Rendah" : "Tinggi",
+              href: "/super-admin?tab=lisensi",
+              details: [`Status: ${licenseStatus}`, `Berakhir: ${pengaturan.expired_at?.slice(0, 10) || "-"}`],
+            },
           ]}
           notifications={logs.slice(0, 3).map((l) => ({
             text: l.summary,

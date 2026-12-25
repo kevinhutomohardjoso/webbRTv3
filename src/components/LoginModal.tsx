@@ -97,9 +97,6 @@ export function LoginModal({
   return (
     <div
       className="rw-login-overlay"
-      onClick={() => {
-        if (closable && onClose) onClose();
-      }}
     >
       <div
         className="rw-login-card"

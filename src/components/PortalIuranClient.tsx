@@ -227,7 +227,7 @@ export function PortalIuranClient({
       </section>
 
       {selected && (
-        <div className="rw-login-overlay" onClick={() => setSelected(null)}>
+        <div className="rw-login-overlay">
           <form
             className="rw-card"
             style={{ width: "100%", maxWidth: 440 }}

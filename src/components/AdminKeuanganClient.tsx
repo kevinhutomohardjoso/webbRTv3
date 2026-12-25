@@ -620,7 +620,7 @@ export function AdminKeuanganClient({
       )}
 
       {cancelKasModal && (
-        <div className="rw-login-overlay" onClick={() => setCancelKasModal(null)}>
+        <div className="rw-login-overlay">
           <form
             className="rw-card"
             style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", gap: 12 }}
@@ -656,7 +656,7 @@ export function AdminKeuanganClient({
       )}
 
       {payModal && (
-        <div className="rw-login-overlay" onClick={() => setPayModal(null)}>
+        <div className="rw-login-overlay">
           <form
             className="rw-card"
             style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", gap: 12 }}
@@ -705,7 +705,7 @@ export function AdminKeuanganClient({
       )}
 
       {rejectPayModal && (
-        <div className="rw-login-overlay" onClick={() => setRejectPayModal(null)}>
+        <div className="rw-login-overlay">
           <form
             className="rw-card"
             style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", gap: 12 }}

@@ -93,9 +93,33 @@ export default async function PortalWargaPage() {
         ]}
         agendaByDay={agendaByDay}
         tasks={[
-          { title: "Cek tagihan iuran bulan ini", sub: formatRupiah(tunggakanNominal), priority: tunggakanNominal > 0 ? "Tinggi" : "Rendah" },
-          { title: "Pantau status aduan", sub: `${aduanAktif} aduan aktif`, priority: aduanAktif > 0 ? "Sedang" : "Rendah" },
-          { title: "Lengkapi data anggota", sub: rumah ? `Blok ${rumah.blok_rumah}` : "-", priority: "Rendah" },
+          {
+            title: "Cek tagihan iuran bulan ini",
+            sub: formatRupiah(tunggakanNominal),
+            priority: tunggakanNominal > 0 ? "Tinggi" : "Rendah",
+            href: "/portal/iuran",
+            details: iuran
+              .filter((i) => i.status !== "lunas" && i.status !== "dibatalkan")
+              .slice(0, 3)
+              .map((i) => `${i.periode}: ${i.deskripsi} (${i.status})`),
+          },
+          {
+            title: "Pantau status aduan",
+            sub: `${aduanAktif} aduan aktif`,
+            priority: aduanAktif > 0 ? "Sedang" : "Rendah",
+            href: "/portal/layanan?tab=aduan",
+            details: aduan
+              .filter((a) => a.status !== "selesai")
+              .slice(0, 3)
+              .map((a) => `${a.judul} (${a.status})`),
+          },
+          {
+            title: "Lengkapi data anggota",
+            sub: rumah ? `Blok ${rumah.blok_rumah}` : "-",
+            priority: "Rendah",
+            href: "/portal/rumah",
+            details: penghuni.slice(0, 3).map((p) => `${p.nama} (${p.hubungan_kepala_keluarga})`),
+          },
         ]}
         notifications={[
           { text: `${umumTerbit.length} pengumuman aktif tersedia`, time: "Hari ini" },

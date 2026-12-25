@@ -481,7 +481,7 @@ export function AdminDashboardClient({
       )}
 
       {credModal && (
-        <div className="rw-login-overlay" onClick={() => setCredModal(null)}>
+        <div className="rw-login-overlay">
           <form
             className="rw-card"
             style={{ width: "100%", maxWidth: 420 }}
@@ -557,7 +557,7 @@ export function AdminDashboardClient({
       )}
 
       {editModal && (
-        <div className="rw-login-overlay" onClick={() => setEditModal(null)}>
+        <div className="rw-login-overlay">
           <form
             className="rw-card"
             style={{ width: "100%", maxWidth: 440, display: "flex", flexDirection: "column", gap: 10 }}

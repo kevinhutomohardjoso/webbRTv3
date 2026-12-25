@@ -337,7 +337,7 @@ export function AdminAsetClient({
       </div>
 
       {mutasiModal && (
-        <div className="rw-login-overlay" onClick={() => setMutasiModal(null)}>
+        <div className="rw-login-overlay">
           <form
             className="rw-card"
             style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", gap: 12 }}

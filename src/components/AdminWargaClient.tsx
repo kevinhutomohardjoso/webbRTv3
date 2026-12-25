@@ -661,7 +661,6 @@ export function AdminWargaClient({
       {rumahModal && (
         <div
           className="rw-login-overlay"
-          onClick={() => setRumahModal(null)}
         >
           <form
             className="rw-card"
@@ -807,7 +806,6 @@ export function AdminWargaClient({
       {penghuniModal && (
         <div
           className="rw-login-overlay"
-          onClick={() => setPenghuniModal(null)}
         >
           <div
             className="rw-card"
@@ -953,7 +951,7 @@ export function AdminWargaClient({
 
       {/* Modal Impor CSV */}
       {csvModal && (
-        <div className="rw-login-overlay" onClick={() => setCsvModal(null)}>
+        <div className="rw-login-overlay">
           <div
             className="rw-card"
             style={{ width: "100%", maxWidth: 680, maxHeight: "90vh", overflowY: "auto" }}
@@ -1088,7 +1086,6 @@ export function AdminWargaClient({
       {deleteTarget && (
         <div
           className="rw-login-overlay"
-          onClick={() => setDeleteTarget(null)}
         >
           <div
             className="rw-card"
@@ -1136,7 +1133,6 @@ export function AdminWargaClient({
       {deletePenghuniTarget && (
         <div
           className="rw-login-overlay"
-          onClick={() => setDeletePenghuniTarget(null)}
         >
           <div
             className="rw-card"
