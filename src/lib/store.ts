@@ -1625,9 +1625,11 @@ class GoogleSheetsStore implements DataStore {
 
   private async appendSheetRow(sheetName: string, row: string[]): Promise<void> {
     const sheets = await getSheetsClient();
-    await sheets.spreadsheets.values.append({
+    const existing = await this.readSheetRows(sheetName);
+    const nextRow = existing.length + 1;
+    await sheets.spreadsheets.values.update({
       spreadsheetId: this.spreadsheetId,
-      range: `${sheetName}!A:Z`,
+      range: `${sheetName}!A${nextRow}`,
       valueInputOption: "RAW",
       requestBody: { values: [row] },
     });
