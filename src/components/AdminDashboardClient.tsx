@@ -51,7 +51,7 @@ export function AdminDashboardClient({
   } | null>(null);
 
   async function refreshData() {
-    const res = await fetch("/api/admin/sessions");
+    const res = await fetch("/api/admin/sessions", { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
       setUsers(data.users);
@@ -147,11 +147,12 @@ export function AdminDashboardClient({
                 setMessage(data.message || "Akun warga berhasil dibuat.");
                 if (data.user) {
                   setUsers((prev) => [data.user as SafeUser, ...prev]);
+                } else {
+                  await refreshData();
                 }
                 setWUsername("");
                 setWNama("");
                 setWPass("");
-                await refreshData();
               }
             } catch {
               setError("Gagal menghubungi server.");

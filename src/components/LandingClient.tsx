@@ -70,15 +70,14 @@ export function LandingClient({
 
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <ThemeToggleButton variant="hero" />
-          {loggedInRole && loggedInRole !== "super_admin" ? (
-            <Link href={dashboardHref} className="b g">
+          {loggedInRole && loggedInRole !== "super_admin" && (
+            <Link href={dashboardHref} className="b o">
               Buka Aplikasi
             </Link>
-          ) : (
-            <button type="button" onClick={() => setLoginOpen(true)} className="b g">
-              Masuk
-            </button>
           )}
+          <button type="button" onClick={() => setLoginOpen(true)} className="b g">
+            Masuk
+          </button>
         </div>
       </div>
 

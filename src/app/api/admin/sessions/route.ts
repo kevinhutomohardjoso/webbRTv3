@@ -11,6 +11,8 @@ import {
 import { getClientMeta } from "@/lib/request";
 import { getDataStore } from "@/lib/store";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const session = await getCurrentSession();
   if (
