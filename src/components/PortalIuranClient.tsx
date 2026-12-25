@@ -1,7 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { formatRupiah } from "@/lib/keuangan";
+import {
+  getPembayaranVersionKey,
+  getSeenUpdates,
+  markUpdateSeen,
+} from "@/lib/portal-updates";
 import type {
   IuranRecord,
   MetodePembayaran,
@@ -24,6 +29,11 @@ export function PortalIuranClient({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [seenMap, setSeenMap] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setSeenMap(getSeenUpdates());
+  }, []);
 
   async function refresh() {
     const res = await fetch("/api/portal/iuran");
@@ -158,9 +168,34 @@ export function PortalIuranClient({
               </tr>
             </thead>
             <tbody>
-              {pembayaran.map((p) => (
-                <tr key={p.id} style={{ borderBottom: "1px solid var(--bd2)" }}>
-                  <td style={{ padding: 8 }}>{p.tanggal_bayar}</td>
+              {pembayaran.map((p) => {
+                const hasUpdate = p.status !== "menunggu" || Boolean(p.alasan_ditolak);
+                const vKey = getPembayaranVersionKey(p);
+                const isUnread = hasUpdate && seenMap[`bayar:${p.id}`] !== vKey;
+                return (
+                <tr
+                  key={p.id}
+                  onClick={() => {
+                    if (isUnread) {
+                      setSeenMap(markUpdateSeen(`bayar:${p.id}`, vKey));
+                    }
+                  }}
+                  style={{
+                    borderBottom: "1px solid var(--bd2)",
+                    background: isUnread ? "var(--okb)" : undefined,
+                    cursor: isUnread ? "pointer" : undefined,
+                  }}
+                >
+                  <td style={{ padding: 8 }}>
+                    {p.tanggal_bayar}
+                    {isUnread && (
+                      <div>
+                        <span className="rw-pill" style={{ background: "#00DF81", color: "#032221", fontSize: 10, marginTop: 2 }}>
+                          Baru Diperbarui
+                        </span>
+                      </div>
+                    )}
+                  </td>
                   <td style={{ padding: 8 }}>{formatRupiah(p.nominal_bayar)}</td>
                   <td style={{ padding: 8 }}>{p.metode_pembayaran}</td>
                   <td style={{ padding: 8 }}>
@@ -177,7 +212,8 @@ export function PortalIuranClient({
                     </span>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
               {pembayaran.length === 0 && (
                 <tr>
                   <td colSpan={5} style={{ padding: 14, textAlign: "center", color: "var(--mu)" }}>

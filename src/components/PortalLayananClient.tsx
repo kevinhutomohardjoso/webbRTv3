@@ -2,6 +2,12 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useState } from "react";
+import {
+  getAduanVersionKey,
+  getSeenUpdates,
+  getSuratVersionKey,
+  markUpdateSeen,
+} from "@/lib/portal-updates";
 import type {
   AduanRecord,
   PengajuanSuratRecord,
@@ -53,6 +59,11 @@ export function PortalLayananClient({
   const [tKet, setTKet] = useState("");
   const [tMulai, setTMulai] = useState("2026-12-24");
   const [tSelesai, setTSelesai] = useState("2026-12-26");
+  const [seenMap, setSeenMap] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setSeenMap(getSeenUpdates());
+  }, []);
 
   async function callApi(payload: Record<string, unknown>, okMsg: string) {
     setBusy(true);
@@ -146,18 +157,53 @@ export function PortalLayananClient({
           </form>
 
           <section className="rw-card">
-            <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 10 }}>Riwayat Surat Saya</h2>
-            {surat.map((s) => (
-              <div key={s.id} style={{ padding: "10px 0", borderTop: "1px solid var(--bd2)", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                <div>
-                  <div style={{ fontWeight: 600 }}>{s.jenis_surat}</div>
-                  <div style={{ fontSize: 12, color: "var(--mu)" }}>{s.keperluan}</div>
-                  {s.nomor_surat && <div style={{ fontSize: 12, fontFamily: "monospace", marginTop: 4 }}>No: {s.nomor_surat}</div>}
-                  {s.catatan_pengurus && <div style={{ fontSize: 12, color: "var(--mu)", marginTop: 2 }}>Catatan: {s.catatan_pengurus}</div>}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, gap: 8, flexWrap: "wrap" }}>
+              <h2 style={{ fontSize: 18, fontWeight: 600 }}>Riwayat Surat Saya</h2>
+              <span className="mu" style={{ fontSize: 12 }}>Klik baris yang bertanda pembaruan untuk menandai sudah dibaca.</span>
+            </div>
+            {surat.map((s) => {
+              const hasUpdate = s.status !== "diajukan" || Boolean(s.catatan_pengurus);
+              const vKey = getSuratVersionKey(s);
+              const isUnread = hasUpdate && seenMap[`surat:${s.id}`] !== vKey;
+              return (
+                <div
+                  key={s.id}
+                  onClick={() => {
+                    if (isUnread) {
+                      setSeenMap(markUpdateSeen(`surat:${s.id}`, vKey));
+                    }
+                  }}
+                  style={{
+                    padding: isUnread ? "12px" : "10px 0",
+                    marginTop: isUnread ? 6 : 0,
+                    borderTop: isUnread ? "1px solid #00DF81" : "1px solid var(--bd2)",
+                    borderRadius: isUnread ? 10 : 0,
+                    border: isUnread ? "1px solid #00DF81" : undefined,
+                    background: isUnread ? "var(--okb)" : undefined,
+                    cursor: isUnread ? "pointer" : undefined,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <span>{s.jenis_surat}</span>
+                      {isUnread && (
+                        <span className="rw-pill" style={{ background: "#00DF81", color: "#032221", fontSize: 11 }}>
+                          Pembaruan Baru
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 12, color: "var(--mu)" }}>{s.keperluan}</div>
+                    {s.nomor_surat && <div style={{ fontSize: 12, fontFamily: "monospace", marginTop: 4 }}>No: {s.nomor_surat}</div>}
+                    {s.catatan_pengurus && <div style={{ fontSize: 12, color: "var(--okt)", marginTop: 4, fontWeight: 500 }}>Catatan Pengurus: {s.catatan_pengurus}</div>}
+                  </div>
+                  <span className={`rw-pill ${s.status === "selesai" || s.status === "disetujui" ? "rw-pill-ok" : s.status === "ditolak" ? "rw-pill-er" : "rw-pill-wr"}`}>{s.status}</span>
                 </div>
-                <span className={`rw-pill ${s.status === "selesai" || s.status === "disetujui" ? "rw-pill-ok" : s.status === "ditolak" ? "rw-pill-er" : "rw-pill-wr"}`}>{s.status}</span>
-              </div>
-            ))}
+              );
+            })}
           </section>
         </div>
       )}
@@ -185,17 +231,52 @@ export function PortalLayananClient({
           </form>
 
           <section className="rw-card">
-            <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 10 }}>Aduan Rumah Saya</h2>
-            {aduan.map((a) => (
-              <div key={a.id} style={{ padding: "10px 0", borderTop: "1px solid var(--bd2)", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                <div>
-                  <div style={{ fontWeight: 600 }}>{a.judul}</div>
-                  <div style={{ fontSize: 13, color: "var(--mu)", marginTop: 2 }}>{a.isi}</div>
-                  {a.catatan_tindak_lanjut && <div style={{ fontSize: 12, color: "var(--okt)", marginTop: 4 }}>Tindak lanjut: {a.catatan_tindak_lanjut}</div>}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, gap: 8, flexWrap: "wrap" }}>
+              <h2 style={{ fontSize: 18, fontWeight: 600 }}>Aduan Rumah Saya</h2>
+              <span className="mu" style={{ fontSize: 12 }}>Klik aduan yang bertanda pembaruan untuk menandai sudah dibaca.</span>
+            </div>
+            {aduan.map((a) => {
+              const hasUpdate = a.status !== "diterima" || Boolean(a.catatan_tindak_lanjut);
+              const vKey = getAduanVersionKey(a);
+              const isUnread = hasUpdate && seenMap[`aduan:${a.id}`] !== vKey;
+              return (
+                <div
+                  key={a.id}
+                  onClick={() => {
+                    if (isUnread) {
+                      setSeenMap(markUpdateSeen(`aduan:${a.id}`, vKey));
+                    }
+                  }}
+                  style={{
+                    padding: isUnread ? "12px" : "10px 0",
+                    marginTop: isUnread ? 6 : 0,
+                    borderTop: isUnread ? "1px solid #00DF81" : "1px solid var(--bd2)",
+                    borderRadius: isUnread ? 10 : 0,
+                    border: isUnread ? "1px solid #00DF81" : undefined,
+                    background: isUnread ? "var(--okb)" : undefined,
+                    cursor: isUnread ? "pointer" : undefined,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <span>{a.judul}</span>
+                      {isUnread && (
+                        <span className="rw-pill" style={{ background: "#00DF81", color: "#032221", fontSize: 11 }}>
+                          Pembaruan Baru
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 13, color: "var(--mu)", marginTop: 2 }}>{a.isi}</div>
+                    {a.catatan_tindak_lanjut && <div style={{ fontSize: 12, color: "var(--okt)", marginTop: 4, fontWeight: 500 }}>Catatan Pengurus: {a.catatan_tindak_lanjut}</div>}
+                  </div>
+                  <span className={`rw-pill ${a.status === "selesai" ? "rw-pill-ok" : a.status === "diproses" ? "rw-pill-wr" : "rw-pill-er"}`}>{a.status}</span>
                 </div>
-                <span className={`rw-pill ${a.status === "selesai" ? "rw-pill-ok" : a.status === "diproses" ? "rw-pill-wr" : "rw-pill-er"}`}>{a.status}</span>
-              </div>
-            ))}
+              );
+            })}
           </section>
         </div>
       )}

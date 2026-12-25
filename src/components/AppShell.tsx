@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatRoleLabel } from "@/lib/rbac";
+import { getSeenUpdates, type PortalUpdateItem } from "@/lib/portal-updates";
 import type { Role } from "@/lib/types";
 import { ThemeToggleButton } from "./ThemeToggleButton";
 import { Icon, type IconName } from "./ui/Icon";
@@ -93,10 +94,24 @@ function AppShellInner({
   const currentTab = searchParams.get("tab");
 
   useEffect(() => {
-    if (userRole === "warga") return;
     let cancelled = false;
     const loadCounts = async () => {
       try {
+        if (userRole === "warga") {
+          const res = await fetch("/api/portal/nav-counts", { cache: "no-store" });
+          if (!res.ok || cancelled) return;
+          const data = (await res.json()) as { items?: PortalUpdateItem[] };
+          if (cancelled || !data.items) return;
+          const seen = getSeenUpdates();
+          const nextCounts: Record<string, number> = {};
+          for (const item of data.items) {
+            if (seen[item.id] !== item.versionKey) {
+              nextCounts[item.href] = (nextCounts[item.href] || 0) + 1;
+            }
+          }
+          setLiveCounts(nextCounts);
+          return;
+        }
         const res = await fetch("/api/admin/nav-counts", { cache: "no-store" });
         if (!res.ok || cancelled) return;
         const data = (await res.json()) as { counts?: Record<string, number> };

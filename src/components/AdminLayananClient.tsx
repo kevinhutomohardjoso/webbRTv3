@@ -137,6 +137,11 @@ export function AdminLayananClient({ initialData }: { initialData: LayananPayloa
                     <td style={{ padding: 8 }}>
                       <div style={{ fontWeight: 500 }}>{s.jenis_surat}</div>
                       <div style={{ fontSize: 12, color: "var(--mu)" }}>{s.keperluan}</div>
+                      {s.catatan_pengurus && (
+                        <div style={{ fontSize: 11, color: "var(--okt)", marginTop: 2 }}>
+                          Catatan: {s.catatan_pengurus}
+                        </div>
+                      )}
                     </td>
                     <td style={{ padding: 8, fontFamily: "monospace", fontSize: 12 }}>{s.nomor_surat || "-"}</td>
                     <td style={{ padding: 8 }}>
@@ -147,11 +152,49 @@ export function AdminLayananClient({ initialData }: { initialData: LayananPayloa
                     <td style={{ padding: 8 }}>
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                         {s.status === "diajukan" && (
-                          <button type="button" disabled={busy} className="rw-btn rw-btn-outline" style={{ minHeight: 28, padding: "0 10px", fontSize: 12 }} onClick={() => callApi({ action: "process_surat", id: s.id, status: "diproses" }, "Surat ditandai diproses.")}>Proses</button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            className="rw-btn rw-btn-outline"
+                            style={{ minHeight: 28, padding: "0 10px", fontSize: 12 }}
+                            onClick={() =>
+                              setNoteModal({
+                                title: "Proses Pengajuan Surat",
+                                label: "Catatan untuk warga (opsional)",
+                                defaultVal: "Pengajuan sedang diproses pengurus.",
+                                required: false,
+                                value: s.catatan_pengurus || "Pengajuan sedang diproses pengurus.",
+                                payload: { action: "process_surat", id: s.id, status: "diproses" },
+                                okMsg: "Surat ditandai diproses.",
+                                field: "catatan_pengurus",
+                              })
+                            }
+                          >
+                            Proses
+                          </button>
                         )}
                         {s.status !== "disetujui" && s.status !== "selesai" && s.status !== "ditolak" && (
                           <>
-                            <button type="button" disabled={busy} className="rw-btn rw-btn-primary" style={{ minHeight: 28, padding: "0 10px", fontSize: 12 }} onClick={() => callApi({ action: "process_surat", id: s.id, status: "disetujui", catatan_pengurus: "Disetujui pengurus." }, "Surat disetujui dan nomor surat diterbitkan.")}>Setujui</button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              className="rw-btn rw-btn-primary"
+                              style={{ minHeight: 28, padding: "0 10px", fontSize: 12 }}
+                              onClick={() =>
+                                setNoteModal({
+                                  title: "Setujui Pengajuan Surat",
+                                  label: "Catatan untuk warga (akan terbaca di portal warga)",
+                                  defaultVal: "Disetujui pengurus. Silakan ambil surat di sekretariat RT.",
+                                  required: false,
+                                  value: s.catatan_pengurus || "Disetujui pengurus. Silakan ambil surat di sekretariat RT.",
+                                  payload: { action: "process_surat", id: s.id, status: "disetujui" },
+                                  okMsg: "Surat disetujui dan nomor surat diterbitkan.",
+                                  field: "catatan_pengurus",
+                                })
+                              }
+                            >
+                              Setujui
+                            </button>
                             <button
                               type="button"
                               disabled={busy}
@@ -160,7 +203,7 @@ export function AdminLayananClient({ initialData }: { initialData: LayananPayloa
                               onClick={() =>
                                 setNoteModal({
                                   title: "Tolak Pengajuan Surat",
-                                  label: "Alasan penolakan surat",
+                                  label: "Alasan penolakan surat (wajib diisi untuk warga)",
                                   defaultVal: "",
                                   required: true,
                                   value: "",
@@ -175,7 +218,26 @@ export function AdminLayananClient({ initialData }: { initialData: LayananPayloa
                           </>
                         )}
                         {s.status === "disetujui" && (
-                          <button type="button" disabled={busy} className="rw-btn rw-btn-primary" style={{ minHeight: 28, padding: "0 10px", fontSize: 12 }} onClick={() => callApi({ action: "process_surat", id: s.id, status: "selesai" }, "Surat selesai.")}>Tandai Selesai</button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            className="rw-btn rw-btn-primary"
+                            style={{ minHeight: 28, padding: "0 10px", fontSize: 12 }}
+                            onClick={() =>
+                              setNoteModal({
+                                title: "Tandai Surat Selesai",
+                                label: "Catatan penyelesaian untuk warga (opsional)",
+                                defaultVal: "Surat sudah selesai dan diserahkan.",
+                                required: false,
+                                value: s.catatan_pengurus || "Surat sudah selesai dan diserahkan.",
+                                payload: { action: "process_surat", id: s.id, status: "selesai" },
+                                okMsg: "Surat selesai.",
+                                field: "catatan_pengurus",
+                              })
+                            }
+                          >
+                            Tandai Selesai
+                          </button>
                         )}
                       </div>
                     </td>
