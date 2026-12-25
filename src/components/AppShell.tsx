@@ -110,9 +110,11 @@ function AppShellInner({
     loadCounts();
     const onFocus = () => loadCounts();
     window.addEventListener("focus", onFocus);
+    window.addEventListener("rw:counts-updated", onFocus);
     return () => {
       cancelled = true;
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("rw:counts-updated", onFocus);
     };
   }, [userRole, pathname, currentTab]);
 

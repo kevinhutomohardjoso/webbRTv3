@@ -103,6 +103,7 @@ export function AdminKeuanganClient({
       }
       setMessage(okMsg);
       await refresh();
+      window.dispatchEvent(new Event("rw:counts-updated"));
       return true;
     } finally {
       setBusy(false);

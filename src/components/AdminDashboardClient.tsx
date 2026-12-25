@@ -59,6 +59,7 @@ export function AdminDashboardClient({
       setUsers(data.users);
       setLogs(data.logs);
     }
+    window.dispatchEvent(new Event("rw:counts-updated"));
   }
 
   async function handleAction(

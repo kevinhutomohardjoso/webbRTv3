@@ -72,6 +72,7 @@ export function AdminLayananClient({ initialData }: { initialData: LayananPayloa
       setMsg(okMsg);
       const reload = await fetch("/api/admin/layanan");
       if (reload.ok) setData(await reload.json());
+      window.dispatchEvent(new Event("rw:counts-updated"));
     } finally {
       setBusy(false);
     }
