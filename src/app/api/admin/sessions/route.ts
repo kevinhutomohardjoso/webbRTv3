@@ -44,11 +44,18 @@ export async function GET() {
       has_active_session: sessions.some((s) => s.user_id === u.id),
     }));
 
-    return NextResponse.json({
-      users: safeUsers,
-      sessions,
-      logs,
-    });
+    return NextResponse.json(
+      {
+        users: safeUsers,
+        sessions,
+        logs,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      }
+    );
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Gagal memuat data akun." },
@@ -148,6 +155,16 @@ export async function POST(req: NextRequest) {
       created_by: session.userId,
       updated_by: session.userId,
     });
+
+    const verified = await store.findUserById(created.id);
+    if (!verified) {
+      return NextResponse.json(
+        {
+          error: `Akun tertulis ke Google Sheets tetapi tidak terbaca kembali (rt_id=${rtId}). Periksa tab 'users' di Google Sheets Anda.`,
+        },
+        { status: 500 }
+      );
+    }
 
     await store.appendLog({
       rt_id: rtId,

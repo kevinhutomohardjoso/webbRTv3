@@ -1693,8 +1693,9 @@ class GoogleSheetsStore implements DataStore {
 
   async listUsers(): Promise<UserRecord[]> {
     const rows = await this.readSheetRows("users");
+    const targetRt = this.rtId.trim();
     return this.dataRows(rows)
-      .filter((r) => r[1] === this.rtId)
+      .filter((r) => (r[1] || "").trim() === targetRt)
       .map((r) => this.mapUserRow(r));
   }
 
