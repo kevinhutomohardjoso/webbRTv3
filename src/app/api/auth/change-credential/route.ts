@@ -7,7 +7,7 @@ import {
 import { getClientMeta } from "@/lib/request";
 
 export async function POST(req: NextRequest) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("user");
   if (!session) {
     return NextResponse.json({ error: "Sesi tidak valid." }, { status: 401 });
   }

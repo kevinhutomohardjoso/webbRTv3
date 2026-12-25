@@ -6,15 +6,14 @@ import { LoginPageClient } from "@/components/LoginPageClient";
 export const dynamic = "force-dynamic";
 
 export default async function LoginPage() {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("user");
   if (session && !session.mustChangeCredential) {
-    if (session.role === "super_admin") redirect("/super-admin");
     if (session.role === "warga") redirect("/portal");
     redirect("/admin");
   }
 
   const store = getDataStore();
-  const pengaturan = await store.getPengaturan();
+  const pengaturan = await store.getPengaturan().catch(() => ({} as Record<string, string>));
 
   return (
     <LoginPageClient

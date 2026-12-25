@@ -6,7 +6,7 @@ import { getClientMeta } from "@/lib/request";
 import { getDataStore } from "@/lib/store";
 
 export async function GET() {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("user");
   if (!session || session.mustChangeCredential) {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 401 });
   }
@@ -26,7 +26,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("user");
   if (!session || session.mustChangeCredential) {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 401 });
   }

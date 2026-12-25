@@ -4,7 +4,7 @@ import { getDataStore } from "@/lib/store";
 import { maskNik } from "@/lib/warga-csv";
 
 export async function GET() {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("user");
   if (!session || session.mustChangeCredential) {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 401 });
   }

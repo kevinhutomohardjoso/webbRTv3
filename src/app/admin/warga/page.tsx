@@ -10,7 +10,7 @@ import type { RumahWithPenghuni } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 export default async function AdminWargaPage() {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("staff");
   if (!session) redirect("/login");
   if (session.mustChangeCredential) redirect("/login");
   if (!isStaffOrSuperAdmin(session.role)) redirect("/portal");

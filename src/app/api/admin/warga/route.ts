@@ -10,7 +10,7 @@ import type { RumahWithPenghuni, StatusHunian } from "@/lib/types";
 import { parseStatusHunian } from "@/lib/warga-csv";
 
 export async function GET(req: NextRequest) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("staff");
   if (
     !session ||
     session.mustChangeCredential ||
@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("staff");
   if (
     !session ||
     session.mustChangeCredential ||
@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("staff");
   if (
     !session ||
     session.mustChangeCredential ||
@@ -316,7 +316,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("staff");
   if (
     !session ||
     session.mustChangeCredential ||

@@ -9,7 +9,7 @@ import { getDataStore } from "@/lib/store";
 import { normalizeNik, normalizeWa, parseWargaCsv } from "@/lib/warga-csv";
 
 export async function POST(req: NextRequest) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("staff");
   if (
     !session ||
     session.mustChangeCredential ||

@@ -8,7 +8,7 @@ import type { JenisJadwal, StatusJadwal, StatusPengumuman } from "@/lib/types";
 import { normalizeWa } from "@/lib/warga-csv";
 
 export async function GET() {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("staff");
   if (
     !session ||
     session.mustChangeCredential ||
@@ -40,7 +40,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("staff");
   if (
     !session ||
     session.mustChangeCredential ||

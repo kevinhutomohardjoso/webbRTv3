@@ -5,7 +5,7 @@ import { getDataStore } from "@/lib/store";
 import { sanitizeCsvCell } from "@/lib/warga-csv";
 
 export async function GET(req: NextRequest) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("staff");
   if (
     !session ||
     session.mustChangeCredential ||

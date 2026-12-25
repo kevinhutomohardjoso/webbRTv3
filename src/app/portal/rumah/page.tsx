@@ -9,7 +9,7 @@ import { formatStatusHunian, maskNik } from "@/lib/warga-csv";
 export const dynamic = "force-dynamic";
 
 export default async function PortalRumahPage() {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession("user");
   if (!session) redirect("/login");
   if (session.mustChangeCredential) redirect("/login");
 
