@@ -9,7 +9,7 @@ export interface PortalUpdateItem {
 export function getSuratVersionKey(s: {
   status: string;
   processed_at?: string | null;
-  catatan_pengurus?: string;
+  catatan_pengurus?: string | null;
   nomor_surat?: string | null;
 }): string {
   return `${s.status}|${s.processed_at || ""}|${s.catatan_pengurus || ""}|${s.nomor_surat || ""}`;
@@ -17,8 +17,8 @@ export function getSuratVersionKey(s: {
 
 export function getAduanVersionKey(a: {
   status: string;
-  updated_at?: string;
-  catatan_tindak_lanjut?: string;
+  updated_at?: string | null;
+  catatan_tindak_lanjut?: string | null;
 }): string {
   return `${a.status}|${a.updated_at || ""}|${a.catatan_tindak_lanjut || ""}`;
 }
@@ -26,7 +26,7 @@ export function getAduanVersionKey(a: {
 export function getPembayaranVersionKey(p: {
   status: string;
   verified_at?: string | null;
-  alasan_ditolak?: string;
+  alasan_ditolak?: string | null;
 }): string {
   return `${p.status}|${p.verified_at || ""}|${p.alasan_ditolak || ""}`;
 }
