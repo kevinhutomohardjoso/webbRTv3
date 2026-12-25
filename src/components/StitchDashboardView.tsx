@@ -22,6 +22,8 @@ export interface DashboardTask {
   title: string;
   sub: string;
   priority: "Tinggi" | "Sedang" | "Rendah";
+  href?: string;
+  details?: string[];
 }
 
 export interface DashboardNotification {
@@ -108,7 +110,7 @@ export function StitchDashboardView({
   const [period, setPeriod] = useState<6 | 12>(6);
   const [kasFilter, setKasFilter] = useState<"Semua" | "Tunai" | "Rekening">("Semua");
   const [day, setDay] = useState(23);
-  const [done, setDone] = useState<Record<number, boolean>>({});
+  const [expandedTask, setExpandedTask] = useState<number | null>(null);
   const [gone, setGone] = useState<Record<number, boolean>>({});
 
   const totalDonut = Math.max(
@@ -133,7 +135,6 @@ export function StitchDashboardView({
     [1, true], [2, true],
   ];
 
-  const remainingTasks = tasks.length - Object.values(done).filter(Boolean).length;
   const visibleNotifs = notifications
     .map((n, i) => ({ ...n, i }))
     .filter((n) => !gone[n.i]);
@@ -428,36 +429,69 @@ export function StitchDashboardView({
           </div>
 
           <div className="card">
-            <b>Tugas Saya ({remainingTasks})</b>
-            {tasks
-              .map((t, i) => ({ t, i }))
-              .filter(({ i }) => !done[i])
-              .map(({ t, i }) => {
-                const cls = t.priority === "Tinggi" ? "er" : t.priority === "Sedang" ? "wr" : "ok";
-                return (
-                  <div key={i} className="row">
-                    <button
-                      type="button"
-                      className="chk"
-                      aria-pressed={false}
-                      aria-label={`Tandai selesai: ${t.title}`}
-                      onClick={() => setDone((p) => ({ ...p, [i]: true }))}
-                      style={{
-                        background: "var(--card)",
-                        borderColor: "#AACBC4",
-                      }}
-                    />
-                    <div style={{ flex: 1, fontSize: 12 }}>
+            <b>Tugas Saya ({tasks.length})</b>
+            {tasks.map((t, i) => {
+              const isOpen = expandedTask === i;
+              const cls = t.priority === "Tinggi" ? "er" : t.priority === "Sedang" ? "wr" : "ok";
+              return (
+                <div key={i} style={{ borderTop: i === 0 ? undefined : "1px solid var(--bd2)", padding: "8px 0" }}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setExpandedTask(isOpen ? null : i)}
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                      background: "none",
+                      border: 0,
+                      padding: 0,
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    <div style={{ flex: 1, fontSize: 12, minWidth: 0 }}>
                       <b>{t.title}</b>
                       <p className="mu">{t.sub}</p>
                     </div>
                     <span className={`pill ${cls}`}>{t.priority}</span>
-                  </div>
-                );
-              })}
-            {remainingTasks === 0 && (
-              <p className="mu" style={{ marginTop: 8 }}>Semua tugas telah diselesaikan.</p>
-            )}
+                    <span className="mu" style={{ fontSize: 11 }}>{isOpen ? "▲" : "▼"}</span>
+                  </button>
+                  {isOpen && (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        padding: "8px 10px",
+                        borderRadius: 10,
+                        background: "var(--soft)",
+                        fontSize: 12,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 4,
+                      }}
+                    >
+                      {t.details && t.details.length > 0 ? (
+                        t.details.map((d, di) => (
+                          <div key={di} className="mu" style={{ lineHeight: 1.4 }}>
+                            • {d}
+                          </div>
+                        ))
+                      ) : (
+                        <div className="mu">Tidak ada item tertunda saat ini ({t.sub}).</div>
+                      )}
+                      {t.href && (
+                        <div style={{ marginTop: 4 }}>
+                          <Link href={t.href} className="lk" style={{ fontSize: 12 }}>
+                            Buka menu →
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           <div className="card">
